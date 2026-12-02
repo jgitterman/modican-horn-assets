@@ -816,7 +816,7 @@ a{text-underline-offset:3px}
 /* ===== Team grids =====
    Home (no .pagemain): one-row slider showing 4, rest reached with arrows/swipe.
    Inner pages (.pagemain): grid; on the Firm page the first two people sit centered above the rest. */
-.tgrid{display:flex;gap:20px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tgrid{display:flex;gap:20px;overflow-x:auto;overflow-y:clip;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .tgrid::-webkit-scrollbar{display:none}
 .tgrid>.tile,.tgrid .w-dyn-item>.tile{flex:0 0 calc((100% - 60px)/4);scroll-snap-align:start}
 @media(max-width:1000px){.tgrid>.tile,.tgrid .w-dyn-item>.tile{flex-basis:calc((100% - 20px)/2)}}
