@@ -883,3 +883,8 @@ a{text-underline-offset:3px}
   p[data-wrap="narrow-panel"]{max-width:400px}
   .caps .head{grid-template-columns:1fr minmax(0,480px)}
 }
+
+/* AV badge on attorney portraits. Shown per person via the "Show AV Badge" CMS switch (element visibility is bound in Webflow).
+   Martindale-Hubbell mark: keep permission on file before enabling for anyone. */
+.tile .av-badge,.av-badge{position:absolute;top:12px;right:12px;width:44px;aspect-ratio:256/212;background:url("img/badge-av-corner.webp") center/contain no-repeat;z-index:2;pointer-events:none}
+@media(max-width:560px){.tile .av-badge,.av-badge{top:10px;right:10px;width:38px}}
