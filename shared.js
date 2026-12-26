@@ -365,6 +365,18 @@
 (function(){
   var svg='<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>';
   document.querySelectorAll('.tile .pill[title="LinkedIn"]').forEach(function(a){ a.innerHTML = svg; });
+  /* Litigation pages inherit their attorneys: a hidden [data-inherit] list holds everyone assigned to that practice's sub-pages
+     (data-member = profile slug). The tile list next to it is built from all attorneys; keep only the assigned ones.
+     If the lookup is empty or matches nobody, leave the list alone. */
+  document.querySelectorAll('[data-inherit="attorneys"]').forEach(function(box){
+    var on = {}, grid = box.parentNode.querySelector('.tgrid');
+    box.querySelectorAll('[data-member]').forEach(function(m){ var s = m.getAttribute('data-member'); if (s) on[s] = 1; });
+    box.parentNode.removeChild(box);
+    if (!grid) return;
+    var items = [].slice.call(grid.querySelectorAll('.w-dyn-item'));
+    var out = items.filter(function(el){ var t = el.querySelector('.tile'); return !t || !on[t.dataset.slug]; });
+    if (out.length < items.length) out.forEach(function(el){ el.parentNode.removeChild(el); });
+  });
   /* Attorney lists picked per page (practice sub-pages): Webflow ignores the list's sort setting there, so order the tiles
      by the CMS "Sort Order" bound to data-order, the same number the Home page sorts by. Skipped unless every tile has one. */
   document.querySelectorAll('.tgrid .w-dyn-items').forEach(function(list){
