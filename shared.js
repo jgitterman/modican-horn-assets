@@ -1,7 +1,7 @@
 /* Webflow: restore inline markup the builder can't hold (hero line break + emphasis, menu burger) */
 (function(){
   var h=document.querySelector('.hcontent h1');
-  if(h && !h.querySelector('em')) h.innerHTML='Your exposure,<br>our <em>defense</em>';
+  if(h && !h.querySelector('em')) h.innerHTML='Trial-ready <em>defense</em> for Florida businesses and insurers';
   var im=document.querySelector('.hero .bg');
   if(im){ im.id='heroImg'; im.loading='eager'; im.setAttribute('fetchpriority','high'); }
   var sb=document.querySelector('.contact form input[type=submit]');
@@ -483,6 +483,10 @@
       }
       t.parentNode.replaceChild(frag,t);
     });
+  });
+  /* headings: keep hyphenated words (trial-ready) on one line without swapping the hyphen glyph */
+  document.querySelectorAll('h1,h2').forEach(function(el){
+    textNodes(el).forEach(function(t){t.nodeValue=t.nodeValue.replace(/([A-Za-z])-(?=[A-Za-z])/g,'$1\u2060-\u2060');});
   });
   document.querySelectorAll('.addr,.otxt p,.office-2').forEach(function(el){
     textNodes(el).forEach(function(t){t.nodeValue=t.nodeValue.replace(/\b(STE|Suite|Ste\.?|Unit|Apt\.?|Floor)\s+(?=\d)/g,'$1\u00a0').replace(/(\d)-(\d)/g,'$1\u2011$2').replace(/(\d+)\s+([NSEW]\.)\s+/g,'$1\u00a0$2\u00a0');});
