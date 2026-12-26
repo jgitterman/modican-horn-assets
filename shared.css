@@ -1011,3 +1011,12 @@ a{text-underline-offset:3px}
 .qstage{display:grid;grid-template-columns:minmax(0,1fr);height:auto}
 .qstage .qcard{position:relative;grid-area:1/1;left:auto;margin:0;justify-self:center;width:min(460px,100%)}
 @media(max-width:760px){.qstage .qcard blockquote{font-size:18px}.qnav{margin-bottom:44px}}
+/* Contact dropdown: phone, email and social icons (icons repeat in the phone menu's footer) */
+.navlinks .dd .socials,.menupanel .mfoot .socials{gap:8px;margin:6px 0 0}
+.navlinks .dd .socials{padding:10px 12px 6px;border-top:1px solid rgba(255,255,255,.1)}
+.menupanel .mfoot .socials{padding:6px 0 4px}
+.navlinks .dd .socials a,.menupanel .mfoot .socials a{width:38px;height:38px;padding:0;border-radius:50%;color:var(--gold-pale)}
+.navlinks .dd .socials a:hover,.menupanel .mfoot .socials a:hover{background:var(--gold);color:var(--white)}
+.navlinks .dd-contact>a{white-space:nowrap}
+/* Phone menu: keep the arrow buttons square (they are links in Webflow, so the row's link sizing stretched them) */
+.menupanel .mrow>a.mtoggle{flex:0 0 44px;width:44px;height:44px;padding:0;color:var(--gold-pale)}
