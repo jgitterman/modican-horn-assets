@@ -1007,3 +1007,7 @@ a{text-underline-offset:3px}
 #legalbody a:hover{color:var(--gold)}
 #legalbody mark{background:#fff1a8;color:var(--ink);padding:2px 8px;border-radius:4px}
 @media(max-width:700px){#legal{padding:56px 0 64px}#legalbody h2{margin-top:48px}}
+/* Review cards: stack in one grid cell so the stage is as tall as the longest review (no overflow on phones) */
+.qstage{display:grid;grid-template-columns:minmax(0,1fr);height:auto}
+.qstage .qcard{position:relative;grid-area:1/1;left:auto;margin:0;justify-self:center;width:min(460px,100%)}
+@media(max-width:760px){.qstage .qcard blockquote{font-size:18px}.qnav{margin-bottom:44px}}
