@@ -95,17 +95,90 @@
     });
   });
 
+  /* Result cards anywhere on the site (home, hub, practice pages, results): URLs are built from slugs bound on each CMS card */
+  document.querySelectorAll('.rcard').forEach(function(c){
+    /* Webflow can't persist attribute bindings on every card, so slugs also come from hidden CMS-bound text (.slugv / .subslugv) */
+    /* Webflow strips the class from these two holders, so they are the last two class-less direct child divs: slug, then sub-page slug */
+    var hv = [].slice.call(c.children).filter(function(k){ return k.tagName === 'DIV' && !k.className; });
+    if (hv.length >= 2){
+      var sv = hv[hv.length - 2], bv = hv[hv.length - 1];
+      if (!c.dataset.slug) c.dataset.slug = sv.textContent.trim();
+      if (!c.dataset.subslug) c.dataset.subslug = bv.textContent.trim();
+      sv.hidden = bv.hidden = true;
+    }
+    var r = c.querySelector('.tlink'), a = c.querySelector('.chips a.chip');
+    if (r && c.dataset.slug) r.setAttribute('href', '/results/' + c.dataset.slug);
+    if (a) { if (c.dataset.subslug) a.setAttribute('href', '/practice-sub-pages/' + c.dataset.subslug); else a.removeAttribute('href'); }
+    /* Whole card opens the result (JS so it works regardless of Webflow link markup); inner links keep their own target */
+    c.style.cursor = 'pointer';
+    c.addEventListener('click', function(e){ if (e.target.closest('a')) return; if (r && r.getAttribute('href')) window.location.href = r.getAttribute('href'); });
+  });
+
+  /* Result detail page: related outcomes. Same-practice results first, never the current one, two shown. */
+  document.querySelectorAll('[data-cls]').forEach(function(e){ e.classList.add(e.getAttribute('data-cls')); });
+  (function(){
+    var sec = null;
+    document.querySelectorAll('main section').forEach(function(s){ var h = s.querySelector('h2'); if (h && /^More outcomes/.test(h.textContent.trim()) && s.querySelector('.rcard')) sec = s; });
+    if (!sec) return;
+    sec.classList.add('rel'); var rh = sec.querySelector('h2'); if (rh && rh.parentNode) rh.parentNode.classList.add('relhead');
+    var cur = location.pathname.replace(/\/+$/, '').split('/').pop();
+    var hp = document.querySelector('.pagehead .jump.static > *'), prac = hp ? hp.textContent.trim() : '';
+    var cards = [].slice.call(sec.querySelectorAll('.rcard')).filter(function(c){
+      var hv = [].slice.call(c.children).filter(function(k){ return k.tagName === 'DIV' && !k.className; });
+      var slug = hv.length >= 2 ? hv[hv.length - 2].textContent.trim() : '';
+      if (slug && slug === cur){ c.hidden = true; c.style.display = 'none'; return false; }
+      return true;
+    });
+    var same = cards.filter(function(c){ var ch = c.querySelector('.chips .chip'); return ch && ch.textContent.trim() === prac; });
+    var rest = cards.filter(function(c){ return same.indexOf(c) < 0; });
+    same.concat(rest).forEach(function(c, i){ if (i >= 2){ c.hidden = true; c.style.display = 'none'; } });
+    if (!cards.length) sec.style.display = 'none';
+  })();
+
+  /* Matter cards: the whole card opens its sub-page (the heading link is the real, keyboard-focusable link) */
+  document.querySelectorAll('.acard').forEach(function(c){
+    var a = c.querySelector('a.acardlink, a[href]'); if (!a) return;
+    c.addEventListener('click', function(e){ if (e.target.closest('a')) return; a.click(); });
+  });
+
+  // result facts: link "Handled by" attorney name to their profile (slug comes from a hidden CMS-bound div)
+  document.querySelectorAll('.facts li').forEach(function(li){
+    var lab = li.firstElementChild;
+    if(!lab || lab.textContent.trim() !== 'Handled by') return;
+    var val = lab.nextElementSibling, hold = val && val.nextElementSibling;
+    if(hold){ var slug = hold.textContent.trim(); hold.style.display='none';
+      if(val && slug && val.textContent.trim()){
+        var a = document.createElement('a'); a.href = '/attorneys/' + slug; a.className = 'alink';
+        while(val.firstChild) a.appendChild(val.firstChild); val.appendChild(a);
+      } }
+  });
+
   // results: multi-select filters, practice sub-filters, load more
   var grid = document.getElementById('rgrid');
   if (grid){
     var PAGE = 4, shown = PAGE, cat = 'all', sel = {outcome:[], county:[], team:[], area:[]};
     var cards = [].slice.call(grid.querySelectorAll('.rcard'));
+    /* Cards and sub-page options come from the Webflow CMS: practice arrives as its full name, normalise to the bus/ins keys the toggle uses */
+    var catKey = function(v){ return /^bus/i.test(v || '') ? 'bus' : 'ins'; };
+    cards.forEach(function(c){ c.dataset.cat = catKey(c.dataset.cat); });
+    var subSrc = [].slice.call(document.querySelectorAll('#subs [data-sub]'));
+    /* Result and sub-page URLs are built from slugs bound on each CMS card, so links never depend on Designer link settings */
+    cards.forEach(function(c){
+      var r = c.querySelector('.tlink'), a = c.querySelector('.chips a.chip');
+      if (r && c.dataset.slug) r.setAttribute('href', '/results/' + c.dataset.slug);
+      if (a) { if (c.dataset.subslug) a.setAttribute('href', '/practice-sub-pages/' + c.dataset.subslug); else a.removeAttribute('href'); }
+    });
+    /* Every matter type is always offered, even with zero results. Published sub-pages add to this list automatically. */
+    var ALL_AREAS = {
+      bus: ['Commercial & Contract Disputes','Business Torts','Partnership & Shareholder Disputes','Premises & Products Liability','Catastrophic Injury & Industrial Accidents','Healthcare & Professional Negligence'],
+      ins: ['Bodily Injury (BI)','UM / UIM','Personal Injury Protection (PIP)','First-Party Property','Coverage Analysis & Disputes','Bad Faith','Interpleader','Examinations Under Oath','Pre-Suit Strategy & Global Settlements']
+    };
     var more = document.getElementById('loadmore'), cnt = document.getElementById('fcount'), empty = document.getElementById('fempty');
     /* Webflow turns buttons into links: stop them navigating */
-    document.querySelectorAll('#fbar a, #subs a, .more-row a, #fempty a').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
+    document.querySelectorAll('#fbar a, .more-row a, #fempty a').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
     /* Webflow drops mixed inline content in the dropdown buttons: rebuild label + value */
     (function(){
-      var L={outcome:'Outcome',county:'County',team:'Attorney'};
+      var L={area:'Matter type',outcome:'Outcome',county:'County',team:'Attorney'};
       document.querySelectorAll('#fbar .ms').forEach(function(m){
         var b=m.querySelector('.msbtn'); if(!b||b.querySelector('.mslbl')) return;
         b.innerHTML='<span class="mslbl">'+L[m.dataset.k]+'</span><b class="msval">All</b>';
@@ -113,28 +186,30 @@
     })();
     /* Webflow can't hold checkboxes outside a form, so the filter options are generated here from the cards. */
     (function(){
-      var names={horn:'Daniel C. Horn',modican:'JoeMarie R. Modican',latham:'Terese M. Latham'};
       document.querySelectorAll('#fbar .ms').forEach(function(m){
         var p=m.querySelector('.mspanel'); if(!p||p.querySelector('.opt')) return;
-        var k=m.dataset.k, set={};
-        cards.forEach(function(c){ var v=c.dataset[k]||''; (k==='team'?v.split(' '):[v]).forEach(function(x){ if(x) set[x]=1; }); });
-        if(k==='team'){ set.horn=set.modican=set.latham=1; }
+        var k=m.dataset.k, set={}, areaCat={};
+        cards.forEach(function(c){ var v=c.dataset[k]||''; if(v) set[v]=1; if(k==='area' && v) areaCat[v]=c.dataset.cat; });
+        /* matter types also come from the Practice Sub-Pages collection, so a type is listed even before it has a result */
+        if(k==='area') Object.keys(ALL_AREAS).forEach(function(c){ ALL_AREAS[c].forEach(function(v){ set[v]=1; areaCat[v]=c; }); });
+        if(k==='area') subSrc.forEach(function(s){ var v=s.dataset.v; if(v){ set[v]=1; areaCat[v]=catKey(s.dataset.cat); } });
         var foot=p.querySelector('.msfoot');
-        Object.keys(set).sort(function(x,y){ return (names[x]||x).localeCompare(names[y]||y); }).forEach(function(v){
+        Object.keys(set).sort(function(x,y){ return x.localeCompare(y); }).forEach(function(v){
           var l=document.createElement('label'); l.className='opt';
+          if(k==='area') l.dataset.cat=areaCat[v];
           var i=document.createElement('input'); i.type='checkbox'; i.value=v;
-          var t=document.createElement('span'); t.textContent=names[v]||v;
+          var t=document.createElement('span'); t.textContent=v;
           l.appendChild(i); l.appendChild(t); p.insertBefore(l,foot);
         });
       });
     })();
-    var mss = [].slice.call(document.querySelectorAll('#fbar .ms')), subs = [].slice.call(document.querySelectorAll('#subs .subf'));
-    function ok(c, skipArea){
+    var mss = [].slice.call(document.querySelectorAll('#fbar .ms'));
+    function ok(c, skip){
       return (cat === 'all' || c.dataset.cat === cat) &&
-        (!sel.outcome.length || sel.outcome.indexOf(c.dataset.outcome) > -1) &&
-        (!sel.county.length || sel.county.indexOf(c.dataset.county) > -1) &&
-        (!sel.team.length || c.dataset.team.split(' ').some(function(t){ return sel.team.indexOf(t) > -1; })) &&
-        (skipArea || !sel.area.length || sel.area.indexOf(c.dataset.area) > -1);
+        (skip === 'outcome' || !sel.outcome.length || sel.outcome.indexOf(c.dataset.outcome) > -1) &&
+        (skip === 'county' || !sel.county.length || sel.county.indexOf(c.dataset.county) > -1) &&
+        (skip === 'team' || !sel.team.length || (c.dataset.team || '').split('|').some(function(t){ return sel.team.indexOf(t) > -1; })) &&
+        (skip === 'area' || !sel.area.length || sel.area.indexOf(c.dataset.area) > -1);
     }
     function apply(){
       var match = cards.filter(function(c){ return ok(c); });
@@ -143,18 +218,23 @@
       cnt.textContent = match.length ? ('Showing ' + Math.min(shown, match.length) + ' of ' + match.length + (match.length === 1 ? ' result' : ' results')) : 'No matching results';
       more.parentNode.hidden = match.length <= shown;
       empty.hidden = match.length > 0;
-      var subsEl = document.getElementById('subs'), h0 = subsEl.offsetHeight;
-      document.querySelectorAll('#subs .subrow').forEach(function(r){ r.hidden = r.dataset.for !== cat; });
-      document.getElementById('fbar').classList.toggle('hassub', cat !== 'all');
-      var h1 = subsEl.offsetHeight;
-      if (h0 !== h1 && !reduced){
-        subsEl.animate({height:[h0 + 'px', h1 + 'px']}, {duration:420, easing:'cubic-bezier(.2,.65,.3,1)'});
-        var vis = subsEl.querySelector('.subrow:not([hidden])');
-        if (vis) vis.animate({opacity:[0,1], transform:['translateY(-6px)','none']}, {duration:380, delay:60, easing:'cubic-bezier(.2,.65,.3,1)', fill:'backwards'});
-      }
-      subs.forEach(function(b){
-        var n = cards.filter(function(c){ return ok(c, true) && c.dataset.area === b.dataset.v; }).length;
-        b.innerHTML = b.dataset.v + '<span class="c">' + n + '</span>'; b.disabled = n === 0 && !b.classList.contains('on'); b.classList.toggle('dis', b.disabled);
+      /* the Matter type dropdown only shows once a practice is chosen, and lists only that practice's types */
+      mss.forEach(function(m){
+        if (m.dataset.k !== 'area') return;
+        m.hidden = cat === 'all';
+        m.querySelectorAll('.opt').forEach(function(l){ l.hidden = l.dataset.cat !== cat; });
+      });
+      /* each option shows how many results it would give with the other filters applied */
+      mss.forEach(function(m){
+        var k = m.dataset.k;
+        m.querySelectorAll('.opt').forEach(function(l){
+          var v = l.querySelector('input').value, n = cards.filter(function(c){
+            if (!ok(c, k)) return false;
+            return k === 'team' ? (c.dataset.team || '').split('|').indexOf(v) > -1 : c.dataset[k] === v;
+          }).length;
+          var b = l.querySelector('.cnt'); if (!b){ b = document.createElement('em'); b.className = 'cnt'; l.appendChild(b); }
+          b.textContent = n; l.classList.toggle('zero', n === 0);
+        });
       });
       mss.forEach(function(m){
         var v = sel[m.dataset.k], out = m.querySelector('.msval');
@@ -174,12 +254,11 @@
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeAll(); });
     document.querySelectorAll('#fbar .seg [data-f]').forEach(function(b){
       b.addEventListener('click', function(){ document.querySelectorAll('#fbar .seg [data-f]').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on');
-        cat = b.dataset.f; sel.area = []; subs.forEach(function(s){ s.classList.remove('on'); }); shown = PAGE; apply(); });
+        cat = b.dataset.f; sel.area = []; document.querySelectorAll('#fbar .ms[data-k="area"] input').forEach(function(x){ x.checked = false; }); shown = PAGE; apply(); });
     });
-    subs.forEach(function(b){ b.addEventListener('click', function(){ b.classList.toggle('on'); sel.area = subs.filter(function(s){ return s.classList.contains('on'); }).map(function(s){ return s.dataset.v; }); shown = PAGE; apply(); }); });
     function reset(){ cat = 'all'; sel = {outcome:[], county:[], team:[], area:[]}; shown = PAGE;
       document.querySelectorAll('#fbar .seg [data-f]').forEach(function(x,i){ x.classList.toggle('on', i === 0); });
-      document.querySelectorAll('#fbar input').forEach(function(x){ x.checked = false; }); subs.forEach(function(s){ s.classList.remove('on'); }); apply(); }
+      document.querySelectorAll('#fbar input').forEach(function(x){ x.checked = false; }); apply(); }
     document.getElementById('freset').addEventListener('click', reset);
     document.getElementById('freset2').addEventListener('click', reset);
     more.addEventListener('click', function(){ shown += PAGE; apply(); });
@@ -208,6 +287,13 @@
       });
       qs.addEventListener('qshow', function(){ qn.classList.toggle('paused', !!hov && hov.dataset.pos === '0'); });
     }
+    ['prev','next'].forEach(function(dir){
+      var ar = document.createElement('button'); ar.type = 'button'; ar.className = 'qarr ' + dir;
+      ar.setAttribute('aria-label', dir === 'prev' ? 'Previous testimonial' : 'Next testimonial');
+      ar.textContent = dir === 'prev' ? '\u2190' : '\u2192';
+      ar.addEventListener('click', function(){ show(cur + (dir === 'prev' ? -1 : 1)); });
+      qs.appendChild(ar);
+    });
     qc.forEach(function(c, i){ c.addEventListener('click', function(e){ if (+c.dataset.pos !== 0){ e.preventDefault(); show(i); } }); });
     qd.forEach(function(b, i){ b.addEventListener('click', function(e){ e.preventDefault(); show(i); }); });
     show(0);
@@ -284,6 +370,12 @@
   document.querySelectorAll('.tile .pill[aria-label="Open profile"]').forEach(function(a){
     a.innerHTML = user;
     var box = a.parentNode; if (box && box.firstElementChild !== a) box.insertBefore(a, box.firstElementChild);
+    /* Whole tile opens the profile: profile URL from the bound slug, plus an overlay link over the photo */
+    var tile = a.closest('.tile'); if (!tile) return;
+    if (tile.dataset.slug) a.setAttribute('href', '/attorneys/' + tile.dataset.slug);
+    var href = a.getAttribute('href'); if (!href || href === '#' || href === '/firm') return;
+    var o = document.createElement('a'); o.className = 'tilelink'; o.href = href; o.tabIndex = -1; o.setAttribute('aria-hidden', 'true');
+    tile.insertBefore(o, tile.firstChild);
   });
 })();
 
