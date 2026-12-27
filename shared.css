@@ -1257,7 +1257,3 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
 .results .w-dyn-empty{display:none}
 .rgrid.rs-slot:has(.w-dyn-empty){min-height:230px}
 #presults[hidden]{display:none}
-
-/* interior headers: moving light (canvas is added by shared.js) */
-.pagehead .deco .silk{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
-.pagehead .deco .silk.on{opacity:1}

@@ -884,57 +884,35 @@
   });
 })();
 
-/* Interior page headers: slow ribbons of warm light behind the title (WebGL). The still SVG pattern underneath stays as the fallback
-   when WebGL is missing or data saver is on. Reduced motion gets one still frame. Pauses off screen and in hidden tabs. */
+/* Facts for search engines (schema.org), read from what the page already shows, so they can't drift from it: breadcrumb trail,
+   person, practice service and questions. The firm and both offices are described in Webflow's own page settings (Home, Contact). */
 (function(){
-  var head = document.querySelector('.pagehead'), deco = head && head.querySelector('.deco');
-  if (!deco || (navigator.connection && navigator.connection.saveData)) return;
-  var cv = document.createElement('canvas'), gl = null; cv.className = 'silk';
-  try { gl = cv.getContext('webgl', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true}); } catch(e){}
-  if (!gl) return;
-  var hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || !hp.precision) return;
-  var FS = 'precision highp float;uniform vec2 R;uniform float T;uniform vec2 M;uniform float D;' +
-    'float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
-    'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}' +
-    'float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}' +
-    'void main(){vec2 u=gl_FragCoord.xy/R;vec2 p=vec2((u.x-.5)*min(R.x/R.y,2.6),u.y-.5);p+=(M-.5)*vec2(.10,.06);' +
-    'vec2 q=vec2(p.x*.75+p.y*.35,p.y*1.25-p.x*.22);' +
-    'float w=fb(q*1.3+vec2(T*.35,-T*.22)),v=fb(q*1.7+vec2(-T*.24,T*.3)+w*1.7);' +
-    'float a=q.y*5.2+w*5.5+v*3.2-T*.8;' +
-    'float r1=pow(.5+.5*sin(a),7.),r2=pow(.5+.5*sin(a*1.55+v*3.+1.7),14.);' +
-    'float body=smoothstep(.25,.85,v);' +
-    'float calm=1.-D*exp(-pow((u.x-.5)/.34,2.)-pow((u.y-.42)/.34,2.));' +   // dimmer behind the title and pills
-    'float l=(body*.16+r1*.34+r2*.26)*calm*(.55+.45*smoothstep(0.,1.,u.y));' +
-    'vec3 c=vec3(.129,.118,.094);c=mix(c*.86,c,body);' +
-    'c+=vec3(.76,.604,.333)*l*.62+vec3(.9,.82,.66)*r2*r1*.16*calm;' +
-    'c+=(h(gl_FragCoord.xy+fract(T)*61.)-.5)*.014;gl_FragColor=vec4(c,1.);}';
-  function sh(t, s){ var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; }
-  var vs = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), fs = sh(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) return;
-  var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
-  gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
-  var loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  var uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uD = gl.getUniformLocation(pr, 'D');
-  var still = matchMedia('(prefers-reduced-motion: reduce)'), run = false, seen = true, lost = false, last = 0, mx = .5, my = .5, tx = .5, ty = .5;
-  function size(){
-    var w = deco.clientWidth, h = deco.clientHeight, k = w < 760 ? .75 : .6;      // soft light, so a small canvas is enough
-    cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
-    gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uD, w < 760 ? .5 : .62);
+  var B = 'https://www.modicanhorn.com', path = location.pathname.replace(/\/+$/, ''), url = B + (path || '/'), kind = path.split('/').length === 3 ? path.split('/')[1] : '';
+  var tx = function(e){ return e ? e.textContent.replace(/[\u2060\u200b]/g, '').replace(/[\s\u00a0]+/g, ' ').trim() : ''; }, $ = function(q){ return document.querySelector(q); };
+  if (!path || !$('.pagehead')) return;
+  var firm = {'@id': B + '/#firm'}, h1 = $('h1'), name = tx(h1), g = [], trail = [];
+  document.querySelectorAll('.crumbs a, .crumbs .now').forEach(function(a){
+    var h = a.getAttribute('href') || ''; if (h.charAt(0) === '#') h = '';
+    trail.push([tx(a), h ? (h === '/' ? B + '/' : B + h) : url]);
+  });
+  if (kind){ var short = tx(h1).replace(/\s*,\s*Esq\.?$/, ''); trail.push([short, url]); name = short; }
+  if (trail.length > 1) g.push({'@type': 'BreadcrumbList', itemListElement: trail.map(function(t, i){ return {'@type': 'ListItem', position: i + 1, name: t[0], item: t[1]}; })});
+  var desc = ($('meta[name="description"]') || {}).content;
+  if (kind === 'attorneys'){
+    var img = $('.ptile img'), li = $('.profile a[href*="linkedin.com/in/"]'), role = tx($('.who .lede .tx') || $('.who .lede')).split(/\s*\u00b7\s*/)[0];
+    var p = {'@type': 'Person', '@id': url + '#person', name: name, url: url, worksFor: firm};
+    if (role && !/^pending/i.test(role)) p.jobTitle = role;
+    if (img) p.image = img.currentSrc || img.src; if (li) p.sameAs = [li.href];
+    g.push({'@type': 'ProfilePage', '@id': url, url: url, name: document.title, mainEntity: p});
+  } else if (kind === 'practice-sub-pages' || /^\/practice-(business|insurance)$/.test(path)){
+    var s = {'@type': 'Service', '@id': url + '#service', name: name, serviceType: name, url: url, provider: firm, areaServed: {'@type': 'State', name: 'Florida'}}; if (desc) s.description = desc;
+    g.push(s);
   }
-  function draw(){
-    mx += (tx - mx) * .04; my += (ty - my) * .04;
-    gl.uniform2f(uM, mx, my); gl.uniform1f(uT, still.matches ? 40 : (Date.now() / 1000 % 7200) * .045);   // clock time, so the light carries on from page to page
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
-  function tick(now){ if (!run) return; requestAnimationFrame(tick); if (now - last < 30) return; last = now; draw(); }
-  function sync(){
-    var go = seen && !document.hidden && !lost && !still.matches;
-    if (go && !run){ run = true; requestAnimationFrame(tick); } else if (!go) run = false;
-  }
-  cv.addEventListener('webglcontextlost', function(){ lost = true; run = false; cv.remove(); });   // back to the still pattern
-  size(); draw(); deco.appendChild(cv); requestAnimationFrame(function(){ cv.classList.add('on'); });
-  if (window.ResizeObserver) new ResizeObserver(function(){ if (!lost){ size(); draw(); } }).observe(deco);
-  if (matchMedia('(hover: hover)').matches) head.addEventListener('pointermove', function(e){ var b = head.getBoundingClientRect(); tx = (e.clientX - b.left) / b.width; ty = 1 - (e.clientY - b.top) / b.height; });
-  new IntersectionObserver(function(es){ seen = es[es.length - 1].isIntersecting; sync(); }).observe(head);
-  document.addEventListener('visibilitychange', sync); if (still.addEventListener) still.addEventListener('change', function(){ if (!lost) draw(); sync(); });
-  sync();
+  var qa = [].map.call(document.querySelectorAll('.faq details'), function(d){
+    var q = tx(d.querySelector('summary h3') || d.querySelector('summary')), a = [].filter.call(d.children, function(c){ return c.tagName !== 'SUMMARY'; }).map(tx).join(' ').trim();
+    return q && a && {'@type': 'Question', name: q, acceptedAnswer: {'@type': 'Answer', text: a}};
+  }).filter(Boolean);
+  if (qa.length) g.push({'@type': 'FAQPage', '@id': url + '#faq', mainEntity: qa});
+  if (!g.length) return;
+  var o = document.createElement('script'); o.type = 'application/ld+json'; o.textContent = JSON.stringify({'@context': 'https://schema.org', '@graph': g}); document.head.appendChild(o);
 })();
