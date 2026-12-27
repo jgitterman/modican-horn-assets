@@ -107,8 +107,8 @@
 
   // photos: office photos open from a tighter crop, practice photos settle from a slight zoom
   if (!reduced){
-    var pio = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('go'); pio.unobserve(e.target); } }); }, {threshold:.35});
-    document.querySelectorAll('.opic,.panel .bgi').forEach(function(o){ if (o.querySelector('img')){ o.classList.add('reveal'); pio.observe(o); } });
+    var pio = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('rvl-on'); pio.unobserve(e.target); } }); }, {threshold:.35});
+    document.querySelectorAll('.opic,.panel .bgi').forEach(function(o){ if (o.querySelector('img')){ o.classList.add('rvl'); pio.observe(o); } });
   }
 
   // attorney cards on touch screens: no hover there, so the zoom and gold line play as a card comes into view
