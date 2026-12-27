@@ -604,14 +604,18 @@
       if(v!==n.nodeValue)n.nodeValue=v;
     }
   });
-  /* phone numbers and ", Esq." stay in one piece */
+  /* phone numbers (styled, so copying one gives plain digits) and ", Esq." stay in one piece */
   (function(){
-    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n,tel=[];
     while(n=w.nextNode()){
       if(n.parentElement.closest('script,style,form'))continue;
-      var v=n.nodeValue.replace(/\((\d{3})\)\s*(\d{3})[-\u2011](\d{4})/g,'($1)\u00a0$2\u2060-\u2060$3').replace(/,\s+Esq\./g,',\u00a0Esq.');
-      if(v!==n.nodeValue)n.nodeValue=v;
+      if(/, +Esq\./.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/, +Esq\./g,',\u00a0Esq.');
+      if(/\S.*\(\d{3}\) ?\d{3}.\d{4}/.test(n.nodeValue))tel.push(n);
     }
+    tel.forEach(function(n){
+      var m=n.nodeValue.match(/\(\d{3}\) ?\d{3}.\d{4}/),b=n.splitText(m.index);b.splitText(m[0].length);
+      var s=document.createElement('span');s.style.whiteSpace='nowrap';b.parentNode.replaceChild(s,b);s.appendChild(b);
+    });
   })();
   document.querySelectorAll('.role,.win,.chip,[data-part="focus"],.ledeline .tx,.crumbs').forEach(function(el){
     if(el.closest('.menupanel'))return;
