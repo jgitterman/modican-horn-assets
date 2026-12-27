@@ -1261,3 +1261,20 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
 /* interior headers: moving light (canvas is added by shared.js) */
 .pagehead .deco .silk{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
 .pagehead .deco .silk.on{opacity:1}
+
+/* profile: the name and title stay under the pinned bar and the biography slides away beneath their line, until Education and Bar Admissions */
+.biomark{height:1px;margin-bottom:-1px}
+@media(max-width:640px){.biowrap{display:contents}.biomark{order:2}}
+@media(min-width:641px) and (min-height:560px){
+  .biowrap{display:flow-root}
+  .biowrap .who{position:sticky;top:var(--stop);z-index:2;margin:-32px 0 0;padding-top:32px;background:var(--cream)}
+  .biowrap .who::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 3px);height:57px;background:inherit}   /* nothing shows through or beside the pinned bar */
+  .biowrap .bio{padding-top:30px}
+  .biowrap .bio>:last-child>:last-child,.biowrap .bio>:last-child{margin-bottom:0}                                 /* the name lets go exactly when the last line is gone */
+  .profile{--stop:var(--pinh)}
+  .nav-on .profile{--stop:calc(var(--navh) + var(--pinh))}                       /* the main menu is showing: everything moves down with it */
+  .has-pin .profile .aside{position:sticky;top:calc(var(--stop) + 32px)}
+  .biowrap .who,.from-card .profile .aside.rv{transition:top .45s cubic-bezier(.2,.65,.3,1)}
+  :root:not(.from-card) .profile .aside.rv{transition:opacity .75s cubic-bezier(.2,.65,.3,1),transform .75s cubic-bezier(.2,.65,.3,1),top .45s cubic-bezier(.2,.65,.3,1)}
+}
+@media print{.biowrap .who{position:static}}

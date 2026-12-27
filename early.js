@@ -115,7 +115,9 @@
     }
   }
   function place(){
-    if (kind === 'attorneys'){ var bio = $('.profile .main > .bio'); if (!bio) return; bio.id = 'biography'; bio.parentNode.insertBefore(who, bio); }
+    if (kind === 'attorneys'){ var bio = $('.profile .main > .bio'); if (!bio) return; bio.removeAttribute('id');
+      var wrap = make('div', 'biowrap'), mark = make('div', 'biomark'); mark.id = 'biography';   // the name stays put while the biography scrolls; the marker is where the Biography link lands
+      bio.parentNode.insertBefore(wrap, bio); wrap.appendChild(mark); wrap.appendChild(who); wrap.appendChild(bio); }
     else if (kind === 'results'){ var m = $('.detail .pgrid2 .main'); if (!m) return; who.id = 'case'; m.insertBefore(who, m.firstChild); }
     else { var h = $('#overview .side h2'); if (!h) return; h.parentNode.insertBefore(who, h); h.classList.add('sr-only'); }
     whoDone = true;
