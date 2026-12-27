@@ -604,6 +604,15 @@
       if(v!==n.nodeValue)n.nodeValue=v;
     }
   });
+  /* phone numbers and ", Esq." stay in one piece */
+  (function(){
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+    while(n=w.nextNode()){
+      if(n.parentElement.closest('script,style,form'))continue;
+      var v=n.nodeValue.replace(/\((\d{3})\)\s*(\d{3})[-\u2011](\d{4})/g,'($1)\u00a0$2\u2060-\u2060$3').replace(/,\s+Esq\./g,',\u00a0Esq.');
+      if(v!==n.nodeValue)n.nodeValue=v;
+    }
+  })();
   document.querySelectorAll('.role,.win,.chip,[data-part="focus"],.ledeline .tx,.crumbs').forEach(function(el){
     if(el.closest('.menupanel'))return;
     var n=el.lastChild;while(n&&n.nodeType!==3&&n.lastChild)n=n.lastChild;
@@ -621,11 +630,23 @@
     return L.map(function(l){return l.b-l.a;});
   }
   function score(w){return w[w.length-1]/Math.max.apply(null,w);}
+  /* last resort for a single word on the last line: keep it with the word before, unless that leaves a gap above */
+  function pair(el){
+    var n=el.lastChild;while(n&&n.nodeType!==3&&n.lastChild)n=n.lastChild;
+    if(!n||n.nodeType!==3)return;
+    var s=n.nodeValue.replace(/\s+$/,''),i=s.lastIndexOf(' ');if(i<1)return;
+    var w=widths(el),r=document.createRange();r.setStart(n,i+1);r.setEnd(n,s.length);
+    if(w.length<3||r.getBoundingClientRect().width<w[w.length-1]-3)return;
+    var was=n.nodeValue;n.nodeValue=s.slice(0,i)+'\u00a0'+s.slice(i+1);
+    var v=widths(el);
+    if(v.length>w.length||v[v.length-2]<Math.max.apply(null,v)*.5)n.nodeValue=was;else el._pair=[n,was];
+  }
   function fill(el){
     el.style.maxWidth='';
+    if(el._pair){el._pair[0].nodeValue=el._pair[1];el._pair=null;}
     if(!el.offsetParent)return;
     var w=widths(el),n=w.length;if(n<2)return;
-    var s=score(w);if(s>=.34)return;
+    var s=score(w);if(s>=.34){pair(el);return;}
     var full=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)-parseFloat(getComputedStyle(el).paddingRight),box=getComputedStyle(el).boxSizing==='border-box'?el.clientWidth-full:0,best=0,top=s+.06;
     for(var k=.98;k>=.8;k-=.02){
       el.style.maxWidth=Math.round(full*k+box)+'px';
@@ -634,6 +655,7 @@
       if(q>=.4)break;
     }
     el.style.maxWidth=best?Math.round(full*best+box)+'px':'';
+    pair(el);
   }
   function pick(root){
     return [].filter.call(root.querySelectorAll('p,li,blockquote'),function(el){
