@@ -926,12 +926,14 @@
   try { gl = cv.getContext('webgl', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true}); } catch(e){}
   if (!gl) return;
   var hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || !hp.precision) return;
-  var FS = 'precision highp float;uniform vec2 R;uniform float T;uniform vec2 M;uniform float D;' +
+  var FS = 'precision highp float;uniform vec2 R;uniform float T;uniform vec2 M;uniform vec2 V;uniform float H;uniform float D;' +
     'float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
     'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}' +
     'float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}' +
     'const vec3 K=vec3(.129,.118,.094),G=vec3(.76,.604,.333),C=vec3(.72,.40,.24);' +
-    'void main(){vec2 u=gl_FragCoord.xy/R;vec2 p=vec2((u.x-.5)*min(R.x/R.y,2.8),u.y-.5);p+=(M-.5)*vec2(.08,.05);' +
+    'void main(){vec2 u=gl_FragCoord.xy/R;vec2 p=vec2((u.x-.5)*min(R.x/R.y,2.8),u.y-.5);' +
+    'float W=min(R.x/R.y,2.8);vec2 d=p-vec2((M.x-.5)*W,M.y-.5);float g=exp(-dot(d,d)/.075)*H;' +          // pool of light around the cursor
+    'p+=(M-.5)*vec2(.08,.05)*H-d*g*.55-V*vec2(W,1.)*g*2.2;' +                                             // folds gather under it and get pulled along as it moves
     'float calm=1.-D*exp(-pow((u.x-.5)/.32,2.)-pow((u.y-.42)/.36,2.));' +            // dimmer behind the title and pills
     'float a=fb(p*.9+vec2(T*.10,-T*.05)),b=fb(p*.7+vec2(-T*.07,T*.06)+7.);' +          // two slow drifts: gold from above, copper from below
     'float top=smoothstep(-.4,.6,p.y+(a-.45)*.9),low=smoothstep(.2,-.6,p.y-abs(p.x)*.35);' +
@@ -941,23 +943,28 @@
     'c+=G*.38*top*smoothstep(.22,.75,a)*(.30+.80*s)*mix(1.,calm,.8);' +
     'c+=C*.25*low*smoothstep(.34,.78,b)*(.5+.6*s)*calm;' +
     'c+=G*.15*s*s*calm;' +
-    'float m=max(c.r,max(c.g,c.b))/.36;c/=pow(1.+m*m*m*m,.25);' +            // soft ceiling, so the menu, phone number and text always stay readable
+    'c*=1.-.30*H*(1.-g);' +                                                   // everything else dims a little while the cursor is in the header
+    'c+=mix(G,C,.15)*.42*g*(.45+.55*s)*mix(1.,calm,.7);' +
+    'float open=g*smoothstep(.62,.95,calm)*smoothstep(.80,.68,u.y);' +        // brighter only where there is no text or menu
+    'float m=max(c.r,max(c.g,c.b))/(.36+.13*open);c/=pow(1.+m*m*m*m,.25);' +            // soft ceiling, so the menu, phone number and text always stay readable
     'c+=(h(gl_FragCoord.xy+fract(T)*61.)-.5)*.014;gl_FragColor=vec4(c,1.);}';
   function sh(t, s){ var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; }
   var vs = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), fs = sh(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) return;
   var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
   var loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  var uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uD = gl.getUniformLocation(pr, 'D');
-  var still = matchMedia('(prefers-reduced-motion: reduce)'), run = false, seen = true, lost = false, last = 0, mx = .5, my = .5, tx = .5, ty = .5;
+  var uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uD = gl.getUniformLocation(pr, 'D'), uV = gl.getUniformLocation(pr, 'V'), uH = gl.getUniformLocation(pr, 'H');
+  var still = matchMedia('(prefers-reduced-motion: reduce)'), run = false, seen = true, lost = false, last = 0, mx = .5, my = .5, tx = .5, ty = .5, sx = .5, sy = .5, hv = 0, th = 0, was = 0;
   function size(){
     var w = deco.clientWidth, h = deco.clientHeight, k = w < 760 ? .75 : .6;      // soft light, so a small canvas is enough
     cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
     gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uD, w < 760 ? .5 : .62);
   }
   function draw(){
-    mx += (tx - mx) * .04; my += (ty - my) * .04;
-    gl.uniform2f(uM, mx, my); gl.uniform1f(uT, still.matches ? 20 : (Date.now() / 1000 % 7200) * .16);   // clock time, so the light carries on from page to page
+    var t = performance.now(), dt = Math.min(.25, (t - was) / 1000), e = function(r){ return 1 - Math.exp(-dt * r); }; was = t;   // real time, so it follows equally fast on any computer
+    mx += (tx - mx) * e(5); my += (ty - my) * e(5); sx += (mx - sx) * e(2.4); sy += (my - sy) * e(2.4); hv += (th - hv) * e(th ? 3.5 : 1.2);
+    gl.uniform2f(uV, mx - sx, my - sy); gl.uniform1f(uH, hv);
+    gl.uniform2f(uM, mx, my); gl.uniform1f(uT, still.matches ? 20 : (Date.now() / 1000 % 7200) * .28);   // clock time, so the light carries on from page to page
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function tick(now){ if (!run) return; requestAnimationFrame(tick); if (now - last < 30) return; last = now; draw(); }
@@ -968,7 +975,14 @@
   cv.addEventListener('webglcontextlost', function(){ lost = true; run = false; cv.remove(); });   // back to the still pattern
   size(); draw(); deco.appendChild(cv); requestAnimationFrame(function(){ cv.classList.add('on'); });
   if (window.ResizeObserver) new ResizeObserver(function(){ if (!lost){ size(); draw(); } }).observe(deco);
-  if (matchMedia('(hover: hover)').matches) head.addEventListener('pointermove', function(e){ var b = head.getBoundingClientRect(); tx = (e.clientX - b.left) / b.width; ty = 1 - (e.clientY - b.top) / b.height; });
+  if (matchMedia('(hover: hover)').matches){                                       // the light follows the cursor, and settles when it leaves
+    head.addEventListener('pointermove', function(e){
+      if (e.pointerType === 'touch') return;
+      var b = head.getBoundingClientRect(); tx = (e.clientX - b.left) / b.width; ty = 1 - (e.clientY - b.top) / b.height;
+      if (hv < .03){ mx = sx = tx; my = sy = ty; } th = 1;
+    });
+    head.addEventListener('pointerleave', function(){ th = 0; });
+  }
   new IntersectionObserver(function(es){ seen = es[es.length - 1].isIntersecting; sync(); }).observe(head);
   document.addEventListener('visibilitychange', sync); if (still.addEventListener) still.addEventListener('change', function(){ if (!lost) draw(); sync(); });
   sync();

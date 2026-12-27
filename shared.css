@@ -1207,8 +1207,8 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
 #rgrid .leaving{pointer-events:none;z-index:0}
 
 /* breadcrumbs: earlier steps grey, current step highlighted (rebuilt in early.js) */
-.crumbs,.pagehead .crumbs{color:rgba(247,244,236,.62)}
-.crumbs a,.pagehead .crumbs a{color:rgba(247,244,236,.62);transition:color .2s}
+.crumbs,.pagehead .crumbs{color:rgba(247,244,236,.7)}
+.crumbs a,.pagehead .crumbs a{color:rgba(247,244,236,.7);transition:color .2s}
 .crumbs a:hover,.pagehead .crumbs a:hover{color:var(--cream)}
 .crumbs .sep{margin:0 .5em;opacity:.7}
 .crumbs .now,.pagehead .crumbs .now{color:var(--gold-pale);font-weight:500}
