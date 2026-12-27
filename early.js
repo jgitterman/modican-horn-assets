@@ -82,17 +82,17 @@
     who = make('header', 'who');
     if (kind === 'attorneys'){
       var staff = STAFF.test(text($('.tx', lede)));
-      title = staff ? 'Paralegals and support staff' : 'Our attorneys';
+      title = staff ? 'Our paralegals and support staff' : 'Our attorneys';
       intro = staff ? 'The staff behind your matter.' : 'The attorneys behind your matter.';
       pills = [['biography', 'Biography'], ['credentials', 'Credentials'], ['contact', 'Contact']];
-      crumbs(nav, [2, staff ? title : 'Attorneys', '/firm#team']);
+      crumbs(nav, [2, staff ? 'Paralegals and support staff' : 'Attorneys', '/firm#team']);
       who.appendChild(h1); if (lede) who.appendChild(lede);
       if (jump) jump.remove();
     } else if (kind === 'results'){
       ins = /insurance/i.test(text(jump && jump.firstElementChild));
       title = ins ? 'Insurance litigation results' : 'Business litigation results';
       intro = 'Results depend on the facts and law of each matter; prior results do not guarantee a similar outcome.';
-      pills = [['challenge', 'The Challenge'], ['approach', 'Our Approach'], ['outcome', 'The Outcome'], ['more-outcomes', 'More Outcomes'], ['contact', 'Contact']];
+      pills = [['case', 'The Case'], ['challenge', 'The Challenge'], ['approach', 'Our Approach'], ['outcome', 'The Outcome'], ['more-outcomes', 'More Outcomes'], ['contact', 'Contact']];
       crumbs(nav, [2, ins ? 'Insurance Litigation' : 'Business Litigation', '/results?practice=' + (ins ? 'ins' : 'bus')]);
       if (jump) who.appendChild(jump);
       who.appendChild(h1); if (lede) who.appendChild(lede);
@@ -116,7 +116,7 @@
   }
   function place(){
     if (kind === 'attorneys'){ var bio = $('.profile .main > .bio'); if (!bio) return; bio.id = 'biography'; bio.parentNode.insertBefore(who, bio); }
-    else if (kind === 'results'){ var m = $('.detail .pgrid2 .main'); if (!m) return; m.insertBefore(who, m.firstChild); }
+    else if (kind === 'results'){ var m = $('.detail .pgrid2 .main'); if (!m) return; who.id = 'case'; m.insertBefore(who, m.firstChild); }
     else { var h = $('#overview .side h2'); if (!h) return; h.parentNode.insertBefore(who, h); h.classList.add('sr-only'); }
     whoDone = true;
   }

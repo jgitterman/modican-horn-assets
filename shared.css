@@ -1246,3 +1246,14 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
   .section-head~.profile,.section-head~.detail,.section-head~#overview{padding-top:44px}
   .who .ledeline .tx{display:block}.who .ledeline>span{display:none}
 }
+
+/* profile: the gap above the contact card is a little more than the gap above the photo; lists end without a rule */
+.profile{padding-bottom:52px}
+.profile+.contact{padding-top:52px}
+.cred li:last-child{border-bottom:0}
+.detail .who{scroll-margin-top:86px}
+@media(max-width:760px){.profile{padding-bottom:28px}.profile+.contact{padding-top:28px;scroll-margin-top:52px}}
+/* related results: never show Webflow's "No items found." bar; hold the space while the results load */
+.results .w-dyn-empty{display:none}
+.rgrid.rs-slot:has(.w-dyn-empty){min-height:230px}
+#presults[hidden]{display:none}

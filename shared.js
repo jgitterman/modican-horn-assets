@@ -158,6 +158,48 @@
     c.addEventListener('click', function(e){ if (e.target.closest('a')) return; if (r && r.getAttribute('href')) window.location.href = r.getAttribute('href'); });
   });
 
+  /* Practice sub-pages, "Related results": Webflow only lists results tagged with that exact area, so most pages have none. Read the
+     results from the parent practice page and top the list up to two, under that page's own heading when nothing was tagged. Titles
+     and area tags are always the result's own. Also gives the tagged cards their link, which Webflow leaves as "#". */
+  (function(){
+    var sec = document.querySelector('#presults'), grid = sec && sec.querySelector('.rgrid.rs-slot'), here = location.pathname.replace(/\/$/, '').split('/').pop();
+    if (!grid || !/^\/practice-sub-pages\//.test(location.pathname)) return;
+    var up = document.querySelector('.crumbs a[href="/practice-insurance"],.crumbs a[href="/practice-business"]'), own = [].slice.call(grid.querySelectorAll('.rcard'));
+    var key = function(e){ return e ? e.textContent.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim() : ''; };
+    var near = {'healthcare-and-professional-negligence': 'medical-malpractice-defense', 'catastrophic-injury-and-industrial-accidents': 'premises-and-products-liability'}[here];
+    function giveUp(){ if (!own.length) sec.hidden = true; }
+    if (!up || !window.fetch || !window.DOMParser){ giveUp(); return; }
+    fetch(up.getAttribute('href')).then(function(r){ return r.ok ? r.text() : ''; }).then(function(h){
+      var doc = new DOMParser().parseFromString(h, 'text/html'), head = doc.querySelector('#presults h2'), all = [].map.call(doc.querySelectorAll('#presults .rcard'), function(c){
+        var hv = [].filter.call(c.children, function(k){ return k.tagName === 'DIV' && !k.className; }), chip = c.querySelectorAll('.chips .chip')[1], out = '';
+        [].forEach.call(c.querySelectorAll('.facts li'), function(li){ if (key(li.querySelector('span')) === 'Outcome') out = key(li.querySelector('div')); });
+        return {title: key(c.querySelector('h3')), sub: key(c.querySelector('.sub')), slug: key(hv[hv.length - 2]), area: key(chip), tag: key(hv[hv.length - 1]), out: out};
+      }).filter(function(x){ return x.title && x.slug; });
+      var seen = {}, tags = {};
+      own.forEach(function(c){
+        var t = key(c.querySelector('h3')), m = all.filter(function(x){ return x.title === t; })[0], a = c.querySelector('.tlink'); seen[t] = 1; if (!m) return;
+        tags[m.tag] = 1; if (a) a.setAttribute('href', '/results/' + m.slug);
+      });
+      var pool = all.filter(function(x){ return !seen[x.title]; }), pick = [];
+      if (near) pick = pool.filter(function(x){ return x.tag === near; });
+      pool.forEach(function(x){ if (pick.indexOf(x) < 0 && !tags[x.tag]){ tags[x.tag] = 1; pick.push(x); } }); // a mix of areas first
+      pool.forEach(function(x){ if (pick.indexOf(x) < 0) pick.push(x); });
+      pick = pick.slice(0, Math.max(0, 2 - own.length));
+      if (!own.length && !pick.length){ giveUp(); return; }
+      var el = function(tag, cls, txt){ var e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
+      var empty = grid.querySelector('.w-dyn-empty'); if (empty) empty.remove();
+      pick.forEach(function(x){
+        var c = el('div', 'rcard'), chips = el('div', 'chips'), foot = el('div', 'foot'), a = el('a', 'tlink', 'Read the full result \u2192');
+        if (x.out) chips.appendChild(el('div', 'chip o', x.out)); if (!own.length && x.area) chips.appendChild(el('div', 'chip', x.area));
+        a.href = '/results/' + x.slug; foot.appendChild(a);
+        c.appendChild(chips); c.appendChild(el('h3', '', x.title)); c.appendChild(el('p', 'sub', x.sub)); c.appendChild(foot); c.style.cursor = 'pointer';
+        c.addEventListener('click', function(e){ if (!e.target.closest('a')) location.href = a.href; });
+        grid.appendChild(c);
+      });
+      var h2 = sec.querySelector('.head h2'); if (!own.length && head && h2) h2.textContent = key(head);
+    }).catch(giveUp);
+  })();
+
   /* Result detail page: related outcomes. Same-practice results first, never the current one, two shown. */
   document.querySelectorAll('[data-cls]').forEach(function(e){ e.classList.add(e.getAttribute('data-cls')); });
   (function(){
