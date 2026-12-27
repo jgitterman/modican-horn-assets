@@ -138,3 +138,10 @@
   var mo = new MutationObserver(run); mo.observe(document.documentElement, {childList: true, subtree: true});
   document.addEventListener('readystatechange', function(){ if (document.readyState === 'interactive'){ run(); finish(); } });
 })();
+
+/* Tell search engines the main address of each page (Webflow's own setting wins if it is ever turned on). Not on "page not found". */
+(function(){
+  if (document.querySelector('link[rel="canonical"]')) return;
+  var l = document.createElement('link'); l.rel = 'canonical'; l.href = 'https://www.modicanhorn.com' + (location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, ''));
+  document.head.appendChild(l);
+})();
