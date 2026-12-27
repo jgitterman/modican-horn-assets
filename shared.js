@@ -930,23 +930,20 @@
     'float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
     'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}' +
     'float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}' +
-    'const vec3 K=vec3(.129,.118,.094),G=vec3(.76,.604,.333),C=vec3(.72,.40,.24);' +
+    'const vec3 K=vec3(.153,.142,.119),G=vec3(.76,.604,.333);' +            // the same charcoal and bronze as the still pattern underneath
     'void main(){vec2 u=gl_FragCoord.xy/R;vec2 p=vec2((u.x-.5)*min(R.x/R.y,2.8),u.y-.5);' +
     'float W=min(R.x/R.y,2.8);vec2 d=p-vec2((M.x-.5)*W,M.y-.5);float g=exp(-dot(d,d)/.075)*H;' +          // pool of light around the cursor
     'p+=(M-.5)*vec2(.08,.05)*H-d*g*.55-V*vec2(W,1.)*g*2.2;' +                                             // folds gather under it and get pulled along as it moves
     'float calm=1.-D*exp(-pow((u.x-.5)/.32,2.)-pow((u.y-.42)/.36,2.));' +            // dimmer behind the title and pills
-    'float a=fb(p*.9+vec2(T*.10,-T*.05)),b=fb(p*.7+vec2(-T*.07,T*.06)+7.);' +          // two slow drifts: gold from above, copper from below
-    'float top=smoothstep(-.4,.6,p.y+(a-.45)*.9),low=smoothstep(.2,-.6,p.y-abs(p.x)*.35);' +
+    'float a=fb(p*.9+vec2(T*.10,-T*.05));' +                                     // slow drift
+    'float top=max(0.,1.-length(vec2(u.x-.5+(a-.45)*.35,1.-u.y))/.8);' +         // bronze light from the top centre
     'vec2 q=vec2(p.x*.6+p.y*.3,p.y*1.05-p.x*.26);' +
     'float f=.5+.5*sin(q.y*3.6+fb(q*.95+vec2(T*.06,-T*.04))*4.6+a*1.8-T*.16),s=f*f*(3.-2.*f);' +   // wide folds that shape the light
-    'vec3 c=K*mix(.70,.98,s);' +
-    'c+=G*.38*top*smoothstep(.22,.75,a)*(.30+.80*s)*mix(1.,calm,.8);' +
-    'c+=C*.25*low*smoothstep(.34,.78,b)*(.5+.6*s)*calm;' +
-    'c+=G*.15*s*s*calm;' +
-    'c*=1.-.30*H*(1.-g);' +                                                   // everything else dims a little while the cursor is in the header
-    'c+=mix(G,C,.15)*.42*g*(.45+.55*s)*mix(1.,calm,.7);' +
-    'float open=g*smoothstep(.62,.95,calm)*smoothstep(.80,.68,u.y);' +        // brighter only where there is no text or menu
-    'float m=max(c.r,max(c.g,c.b))/(.36+.13*open);c/=pow(1.+m*m*m*m,.25);' +            // soft ceiling, so the menu, phone number and text always stay readable
+    'vec3 c=K*mix(.94,1.06,s);' +
+    'c=mix(c,G,.22*top*(.42+.80*s)+.115*s*s*smoothstep(.2,.7,a)*mix(1.,calm,.6));' +
+    'c*=1.-.14*H*(1.-g);' +                                                   // everything else dims a little while the cursor is in the header
+    'c=mix(c,G,.46*g*(.6+.4*s)*mix(1.,calm,.7));' +
+    'float m=max(c.r,max(c.g,c.b))/.36;c/=pow(1.+m*m*m*m,.25);' +            // soft ceiling, so the menu, phone number and text always stay readable
     'c+=(h(gl_FragCoord.xy+fract(T)*61.)-.5)*.014;gl_FragColor=vec4(c,1.);}';
   function sh(t, s){ var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; }
   var vs = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), fs = sh(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) return;
