@@ -1129,6 +1129,7 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
 .nav-on .pinbar.show{transform:translateY(var(--navh))}
 .has-pin .stickynav{border-radius:0;border-bottom:1px solid rgba(255,255,255,.1)}
 .has-pin .stickynav.show{box-shadow:none}
+.has-pin .stickynav:not(.show){transform:translateY(-100%)}   /* travels exactly as far as the pinned bar, so no gap opens between them */
 .pinbar>div{display:flex;gap:8px;justify-content:safe center;padding:9px 20px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .pinbar>div::-webkit-scrollbar{display:none}
 .pinbar a{flex:none;font-size:13.5px;font-weight:500;line-height:1;color:rgba(247,244,236,.88);padding:10px 16px;border-radius:100px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);white-space:nowrap;transition:background .25s,border-color .25s,color .25s}
@@ -1269,9 +1270,9 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
 @media(max-width:640px){.biomark{order:2}}
 @media(min-width:641px) and (min-height:560px){
   .profile .main{align-self:stretch}
-  .biowrap .who{position:sticky;top:var(--stop);z-index:2;margin:-32px 0 var(--hold,0px);padding-top:32px;background:var(--cream)}
+  .biowrap .who{position:sticky;top:var(--stop);z-index:2;margin:-32px 0 var(--hold,0px);padding-top:32px;background:var(--cream);border-bottom-color:transparent}
   .biowrap .who::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 3px);height:57px;background:inherit}   /* nothing shows through or beside the pinned bar */
-  .biowrap .who::after{content:"";position:absolute;left:0;right:0;top:calc(100% + 1px);height:30px;background:linear-gradient(var(--cream) 60%,rgba(247,244,236,0))}   /* clear space under the line while text slides beneath it */
+  .biowrap .who::after{content:"";position:absolute;left:0;right:0;top:100%;height:31px;border-top:1px solid var(--line);background:linear-gradient(var(--cream) 60%,rgba(247,244,236,0)) border-box,linear-gradient(var(--cream),var(--cream)) 0 0/100% 4px no-repeat border-box}   /* draws the line, plus clear space under the line while text slides beneath it */
   .biowrap .bio{margin-top:calc(var(--hold,0px)*-1);padding-top:36px}
   .biowrap .bio>:last-child>:last-child,.biowrap .bio>:last-child{margin-bottom:0}
   .profile #credentials{scroll-margin-top:var(--credtop,86px)}
