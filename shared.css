@@ -246,7 +246,7 @@ section{padding:110px 0}
 /* ===== FAQ ===== */
 .faq .grid{display:grid;grid-template-columns:.78fr 1.22fr;gap:72px;align-items:start}
 .faq .side{position:sticky;top:40px}
-.faq .side h2{font-size:clamp(30px,3.6vw,46px);margin:16px 0 14px}
+.faq .side h2{font-size:clamp(30px,3.4vw,44px);margin:16px 0 14px}
 .faq .side h2 em{font-style:italic;color:var(--gold)}
 .faq .side>p{color:var(--muted);max-width:34ch;margin-bottom:28px}
 .askcard{background:var(--white);border-radius:var(--r-md);padding:20px 22px;display:flex;align-items:center;gap:16px;box-shadow:0 20px 40px -32px rgba(33,30,24,.35);max-width:360px}
@@ -305,7 +305,7 @@ section{padding:110px 0}
 /* ===== Footer ===== */
 footer{background:var(--dark);color:var(--cream);border-radius:40px 40px 0 0;padding:84px 0 36px}
 .f-top{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:48px;padding-bottom:56px;border-bottom:1px solid var(--line-dk)}
-.f-top .tag{font-family:'Trirong',serif;font-size:22px;line-height:1.35;max-width:18ch;margin-top:22px}
+.f-top .tag{font-family:'Trirong',serif;font-size:22px;line-height:1.35;max-width:21ch;margin-top:22px}
 .f-top .tag em{font-style:italic;color:var(--gold-lt)}
 .f-top b{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-lt);font-weight:600;margin-bottom:16px}
 .f-top a,.f-top p{display:block;font-size:15px;color:rgba(247,244,236,.7);padding:4px 0}
@@ -1094,3 +1094,18 @@ p.flow .dbr{display:none}
 .pagehead p.lede,.shead.center p{text-wrap:balance}
 /* Short left-aligned text (result cards, FAQ answers, credentials, matter lists): never end on a stray word */
 .results p,.rindex p,.rel p,.trial p,.faq details p,.profile li,.caps li,blockquote{text-wrap:balance}
+
+/* ===== Wrapping cleanup ===== */
+a[href^="tel:"]{white-space:nowrap}
+.role,.win,.chip,.crumbs,[data-part="focus"],.ledeline,.faq summary h3{text-wrap:balance}
+@media(max-width:820px){
+  /* only the first row of tags shares its line with the date */
+  .rcard .chips,.rindex .rcard .chips{padding-right:0}
+  .rcard .chips>.chip:first-child{margin-right:72px}
+}
+@media(max-width:480px){
+  .pagehead h1{font-size:clamp(26px,7.5vw,32px)}
+  .practice h3{font-size:clamp(25px,7.2vw,28px)}
+  .contact .meta a{display:block;width:fit-content}
+  .contact .meta a+.sep{display:none}
+}
