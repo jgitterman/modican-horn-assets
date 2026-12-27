@@ -1184,3 +1184,6 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
 .tgrid:not([data-layout="list"]) .tile h3::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:1.5px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.65,.3,1)}
 .tgrid:not([data-layout="list"]) .tile:is(:hover,.seen,:focus-within) h3::after{transform:none}
 @media print{.opic.rvl{clip-path:none}.rvl img{transform:none}.timeline.scrub .step{opacity:1}}
+/* Contact header has one more line than the others: give the pills the same room below */
+.pagehead:has(.hline){height:auto;padding-bottom:64px}
+@media(max-width:760px){.pagehead:has(.hline){padding-bottom:44px}}
