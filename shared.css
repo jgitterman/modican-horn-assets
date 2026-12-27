@@ -1118,3 +1118,4 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
 .pagehead .ledeline{color:rgba(247,244,236,.72);font-size:16px;max-width:60ch;margin:0 auto 26px}
 .pagehead .ledeline>span{margin:0 .5em}
 .pagehead .crumbs .tx{margin-left:.3em}
+@media(max-width:760px){.pagehead .ledeline .tx{display:block;text-wrap:balance}.pagehead .ledeline>span{display:none}}
