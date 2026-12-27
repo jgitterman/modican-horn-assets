@@ -1152,3 +1152,6 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
 @media(max-width:640px){.stack>.tgroup{padding:16px 0 18px;margin-top:-16px}}
 @media(max-height:560px){.stack>.tgroup,.tgrid[data-layout="list"] .stack .w-dyn-item{position:static}}
 @media print{.stack>.tgroup,.tgrid[data-layout="list"] .stack .w-dyn-item{position:static}}
+/* sections with little space above their heading: stop lower, clear of the pinned bar */
+.has-pin section.offices2{scroll-margin-top:118px}
+.has-pin section.pay{scroll-margin-top:86px}
