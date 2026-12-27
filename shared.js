@@ -255,7 +255,35 @@
         (skip === 'team' || !sel.team.length || (c.dataset.team || '').split('|').some(function(t){ return sel.team.indexOf(t) > -1; })) &&
         (skip === 'area' || !sel.area.length || sel.area.indexOf(c.dataset.area) > -1);
     }
+    /* cards slide to their new places when the filters change: note where they are, let update() rearrange them, then animate the difference */
+    var ready = false, moves = [];
     function apply(){
+      if (reduced || !ready || !grid.animate){ update(); ready = true; return; }
+      var EASE = 'cubic-bezier(.2,.65,.3,1)', g0 = grid.getBoundingClientRect(), was = [];
+      cards.forEach(function(c){ if (c.offsetWidth) was.push({c:c, r:c.getBoundingClientRect(), copy:c.cloneNode(true)}); });
+      moves.forEach(function(m){ m.cancel(); }); moves = [];
+      grid.querySelectorAll('.leaving').forEach(function(x){ x.remove(); });
+      update();
+      var g1 = grid.getBoundingClientRect(), fresh = 0;
+      function run(el, frames, opts){ var m = el.animate(frames, opts); moves.push(m); return m; }
+      cards.forEach(function(c){
+        if (!c.offsetWidth) return;
+        var old = was.filter(function(w){ return w.c === c; })[0], r = c.getBoundingClientRect();
+        if (old){
+          var dx = (old.r.left - g0.left) - (r.left - g1.left), dy = (old.r.top - g0.top) - (r.top - g1.top);
+          if (dx || dy) run(c, [{transform:'translate(' + dx + 'px,' + dy + 'px)'}, {transform:'none'}], {duration:520, easing:EASE});
+        } else run(c, [{opacity:0, transform:'translateY(18px)'}, {opacity:1, transform:'none'}], {duration:420, delay:90 + 60 * fresh++, easing:EASE, fill:'backwards'});
+      });
+      was.forEach(function(w){
+        if (w.c.offsetWidth) return;
+        var x = w.copy; x.classList.add('leaving'); x.setAttribute('aria-hidden', 'true'); x.inert = true;
+        x.style.cssText = 'position:absolute;margin:0;left:' + (w.r.left - g0.left) + 'px;top:' + (w.r.top - g0.top) + 'px;width:' + w.r.width + 'px;height:' + w.r.height + 'px';
+        grid.appendChild(x);
+        run(x, [{opacity:1, transform:'none'}, {opacity:0, transform:'scale(.97)'}], {duration:220, easing:'ease-out', fill:'forwards'}).onfinish = function(){ x.remove(); };
+      });
+      if (Math.abs(g0.height - g1.height) > 1) run(grid, [{height:g0.height + 'px'}, {height:g1.height + 'px'}], {duration:520, easing:EASE});
+    }
+    function update(){
       var match = cards.filter(function(c){ return ok(c); });
       cards.forEach(function(c){ c.classList.add('hide'); c.classList.remove('paged'); });
       match.forEach(function(c, i){ c.classList.remove('hide'); if (i >= shown) c.classList.add('paged'); c.classList.add('in'); });

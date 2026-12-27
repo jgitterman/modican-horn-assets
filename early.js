@@ -14,3 +14,36 @@
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(n){ addEventListener(n, finish, {once: true, passive: true}); });
   setTimeout(finish, 1500);
 })();
+
+/* Attorney photo glides between a team card and the profile page. Page fades themselves are CSS (@view-transition in shared.css);
+   this only names the photo on both sides. Browsers without cross-page transitions never fire these events. */
+(function(){
+  var slug = function(u){ var m = /^\/attorneys\/([^\/]+)/.exec(new URL(u, location.href).pathname); return m && m[1]; };
+  var seen = function(el){ if (!el) return false; var r = el.getBoundingClientRect(); return r.width && r.bottom > 60 && r.top < innerHeight - 40; };
+  var KEY = 'mh-portrait', de = document.documentElement;
+  function store(v){ try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch(e){} }
+  function stored(){ try { return sessionStorage.getItem(KEY); } catch(e){} }
+  function name(box, vt){
+    var set = [['img', 'portrait'], ['.label:not([data-layout="list"] .label)', 'portrait-label'], ['.av-badge', 'portrait-badge']], els = [];
+    set.forEach(function(s){ var el = box.querySelector(s[0]); if (el){ el.style.viewTransitionName = s[1]; els.push(el); } });
+    var clear = function(){ els.forEach(function(el){ el.style.viewTransitionName = ''; }); };
+    vt.finished.then(clear, clear);
+  }
+  function tile(s){ return [].slice.call(document.querySelectorAll('.tile[data-slug="' + CSS.escape(s) + '"]')).filter(function(t){ return seen(t.querySelector('img')); })[0]; }
+  addEventListener('pageswap', function(e){
+    store('');
+    if (!e.viewTransition || !e.activation || !e.activation.entry.url) return;
+    var to = slug(e.activation.entry.url), here = slug(location.href), box = null;
+    if (to && !here) box = tile(to);
+    else if (here && !to){ box = document.querySelector('.ptile'); if (box && !seen(box)) box = null; }
+    if (box){ name(box, e.viewTransition); store(to || here); }
+  });
+  addEventListener('pagereveal', function(e){
+    var s = stored(); store('');
+    if (!e.viewTransition || !s) return;
+    if (slug(location.href) === s){
+      var p = document.querySelector('.ptile'); if (!p) return;
+      de.classList.add('from-card'); name(p, e.viewTransition);
+    } else { var t = tile(s); if (t && (t.classList.contains('in') || !t.classList.contains('rv'))) name(t, e.viewTransition); }
+  });
+})();
