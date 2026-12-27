@@ -874,6 +874,7 @@ a{text-underline-offset:3px}
    Hidden below 1001px so tablet and mobile wrap naturally; nothing is hard-coded to specific wording. */
 .dbr{display:none}
 @media(min-width:1001px){.dbr{display:inline}}
+p.flow .dbr{display:none}
 
 /* Per-block width tuning for desktop line breaks (set with a data-wrap attribute in the Designer; no effect below 1001px) */
 @media(min-width:1001px){
@@ -1088,3 +1089,6 @@ a{text-underline-offset:3px}
 @media(max-width:350px){.callbar a{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){.callbar{transition:none}}
 @media print{.callbar{display:none}}
+
+/* Page header intros and other centered text: even line lengths, no short last line */
+.pagehead p.lede,.shead.center p{text-wrap:balance}

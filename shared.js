@@ -530,7 +530,7 @@
    - keeps "and"/"or" with the next word, so they never dangle at a line end
    - non-breaking hyphen inside compounds (trial-ready, minority-owned, first- and third-party)
    - em dash stays attached to the word before it
-   - desktop-only <br class="dbr"> after sentence ends, em dashes and semicolons (opt out a paragraph's dash with data-wrap="inline-dash")
+   - desktop-only <br class="dbr"> (kept only if every sentence fits on one line) after sentence ends, em dashes and semicolons (opt out a paragraph's dash with data-wrap="inline-dash")
    - suite numbers like "STE 130-254" stay on one line */
 (function(){
   var skip='.otxt,.office,.addr,.office-2,nav,footer,.menupanel,.w-richtext,summary,details,.faq,.bio,.fine,.notice';
@@ -562,6 +562,23 @@
       t.parentNode.replaceChild(frag,t);
     });
   });
+  /* Keep the sentence breaks only where every sentence fits on one line. If any sentence wraps, the breaks leave short
+     leftover lines, so the paragraph flows normally instead. Rechecked when fonts load and when the width changes. */
+  var broken=[].map.call(document.querySelectorAll('p .dbr'),function(b){return b.closest('p');}).filter(function(p,i,l){return l.indexOf(p)===i;});
+  function settle(){
+    broken.forEach(function(p){p.classList.remove('flow');});
+    var wrapped=broken.map(function(p){return p.offsetHeight;});
+    broken.forEach(function(p){p.style.whiteSpace='nowrap';});
+    var single=broken.map(function(p){return p.offsetHeight;});
+    broken.forEach(function(p,i){p.style.whiteSpace='';p.classList.toggle('flow',wrapped[i]>single[i]+2);});
+  }
+  if(broken.length){
+    settle();
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(settle);
+    addEventListener('load',settle);
+    var lastW=innerWidth,tm;
+    addEventListener('resize',function(){if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(tm);tm=setTimeout(settle,120);});
+  }
   /* headings: keep hyphenated words (trial-ready) on one line without swapping the hyphen glyph */
   document.querySelectorAll('h1,h2').forEach(function(el){
     textNodes(el).forEach(function(t){t.nodeValue=t.nodeValue.replace(/([A-Za-z])-(?=[A-Za-z])/g,'$1\u2060-\u2060');});
