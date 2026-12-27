@@ -166,7 +166,7 @@
     if (!sec) return;
     sec.classList.add('rel'); var rh = sec.querySelector('h2'); if (rh && rh.parentNode) rh.parentNode.classList.add('relhead');
     var cur = location.pathname.replace(/\/+$/, '').split('/').pop();
-    var hp = document.querySelector('.pagehead .jump.static > *'), prac = hp ? hp.textContent.trim() : '';
+    var hp = document.querySelector('.jump.static > *'), prac = hp ? hp.textContent.trim() : '';
     var cards = [].slice.call(sec.querySelectorAll('.rcard')).filter(function(c){
       var hv = [].slice.call(c.children).filter(function(k){ return k.tagName === 'DIV' && !k.className; });
       var slug = hv.length >= 2 ? hv[hv.length - 2].textContent.trim() : '';
@@ -328,6 +328,8 @@
       b.addEventListener('click', function(){ document.querySelectorAll('#fbar .seg [data-f]').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on');
         cat = b.dataset.f; sel.area = []; document.querySelectorAll('#fbar .ms[data-k="area"] input').forEach(function(x){ x.checked = false; }); shown = PAGE; apply(); });
     });
+    /* result page breadcrumbs link to /results?practice=ins or bus */
+    var want = (/[?&]practice=(ins|bus)\b/.exec(location.search) || [])[1]; if (want) setTimeout(function(){ var b = document.querySelector('#fbar .seg [data-f="' + want + '"]'); if (b) b.click(); }, 0);
     function reset(){ cat = 'all'; sel = {outcome:[], county:[], team:[], area:[]}; shown = PAGE;
       document.querySelectorAll('#fbar .seg [data-f]').forEach(function(x,i){ x.classList.toggle('on', i === 0); });
       document.querySelectorAll('#fbar input').forEach(function(x){ x.checked = false; }); apply(); }

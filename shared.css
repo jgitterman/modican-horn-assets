@@ -1205,3 +1205,44 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
 /* results filter: leaving cards fade out where they were */
 #rgrid{position:relative;align-content:start}
 #rgrid .leaving{pointer-events:none;z-index:0}
+
+/* breadcrumbs: earlier steps grey, current step highlighted (rebuilt in early.js) */
+.crumbs,.pagehead .crumbs{color:rgba(247,244,236,.62)}
+.crumbs a,.pagehead .crumbs a{color:rgba(247,244,236,.62);transition:color .2s}
+.crumbs a:hover,.pagehead .crumbs a:hover{color:var(--cream)}
+.crumbs .sep{margin:0 .5em;opacity:.7}
+.crumbs .now,.pagehead .crumbs .now{color:var(--gold-pale);font-weight:500}
+
+/* attorney, result and sub-practice pages: header names the section, .who names the person / result / sub-practice */
+.pagehead .htitle{font-family:'Trirong',serif;font-size:clamp(32px,3.6vw,50px);letter-spacing:-.028em;line-height:1.04;color:var(--white);margin:0 auto 14px;text-wrap:balance}
+.pagehead.section-head{min-height:440px}
+.pagehead.section-head .inner{padding-top:56px}
+.who h1{font-size:clamp(32px,3.6vw,48px);line-height:1.1;letter-spacing:-.022em;color:var(--ink);margin:0;text-wrap:balance}
+.who h1 .tx,.who .ledeline .tx{display:inline}
+.who .h1esq{color:var(--muted)}
+.who .lede{color:var(--muted);font-size:17px;line-height:1.55;margin:12px 0 0;max-width:56ch}
+.who .ledeline>span{margin:0 .5em}
+.profile .who{padding-bottom:28px;margin-bottom:30px;border-bottom:1px solid var(--line)}
+.profile .who .lede{color:var(--gold);font-weight:500}
+.detail .who{padding-bottom:36px;border-bottom:1px solid var(--line);margin-bottom:36px}
+.detail .step2,#biography,#credentials{scroll-margin-top:86px}
+.who .jump{padding:0;gap:8px;margin-bottom:18px}
+.who .jump>div{font-size:12.5px;line-height:1.4;font-weight:500;padding:6px 13px;border-radius:100px;border:1px solid var(--line);color:var(--ink);background:var(--white)}
+.who .jump>div:empty{display:none}
+@media(min-width:641px) and (max-width:960px){.profile .pgrid2{grid-template-columns:250px 1fr;gap:36px}.profile .creds{grid-template-columns:1fr}}
+@media(max-width:640px){
+  /* phone: photo, name, contact card, then the biography */
+  .profile .pgrid2{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .profile .aside,.profile .main{display:contents}
+  .profile .ptile{order:1;margin-bottom:26px}.profile .who{order:2}.profile .pcard{order:3;margin:0 0 36px}.profile .bio{order:4}.profile .creds{order:5}
+}
+@media(max-width:760px){
+  .pagehead.section-head{min-height:360px}
+  .pagehead .htitle{font-size:clamp(28px,8vw,34px)}
+  .pagehead.section-head .inner{padding-top:20px}
+  .who h1{font-size:clamp(28px,8vw,36px)}
+}
+@media(max-width:760px){
+  .section-head~.profile,.section-head~.detail,.section-head~#overview{padding-top:44px}
+  .who .ledeline .tx{display:block}.who .ledeline>span{display:none}
+}
