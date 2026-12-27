@@ -861,7 +861,7 @@ a{text-underline-offset:3px}
 .tile .label{cursor:pointer}
 .tile .pill[aria-label="Open profile"]{transform:none!important}
 .tile .pill[aria-label="Open profile"]::after{content:none}
-.tile:hover:not(:has(.pill[title="LinkedIn"]:hover)) .pill[aria-label="Open profile"],.tile .pill[aria-label="Open profile"]:focus-visible{background:var(--gold);color:var(--white)}
+.tile:hover:not(:has(.pill:is([title="LinkedIn"],[title="Email"]):hover)) .pill[aria-label="Open profile"],.tile .pill[aria-label="Open profile"]:focus-visible{background:var(--gold);color:var(--white)}
 /* No lift on either pill: color change only */
 .tile .pill:hover{transform:none}
 .tile .pill[title="LinkedIn"]{position:relative;z-index:2}
@@ -912,6 +912,7 @@ p.flow .dbr{display:none}
 .tile .tilelink{position:absolute;inset:0;z-index:1;cursor:pointer}
 .tile .label{z-index:2;pointer-events:none}
 .tile .label .pill,.tile .label a{pointer-events:auto}
+.tile .pill[title="Email"]{position:relative;z-index:3}
 .tile .pill[title="LinkedIn"]{z-index:3}
 .tile{cursor:pointer}
 .sig .person{position:relative}

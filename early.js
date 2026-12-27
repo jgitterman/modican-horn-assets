@@ -30,8 +30,9 @@
     vt.finished.then(clear, clear);
   }
   function tile(s){ return [].slice.call(document.querySelectorAll('.tile[data-slug="' + CSS.escape(s) + '"]')).filter(function(t){ return seen(t.querySelector('img')); })[0]; }
+  function quiet(e){ if (e.viewTransition) ['ready', 'finished', 'updateCallbackDone'].forEach(function(k){ e.viewTransition[k].catch(function(){}); }); }
   addEventListener('pageswap', function(e){
-    store('');
+    store(''); quiet(e);
     if (!e.viewTransition || !e.activation || !e.activation.entry.url) return;
     var to = slug(e.activation.entry.url), here = slug(location.href), box = null;
     if (to && !here) box = tile(to);
@@ -39,7 +40,7 @@
     if (box){ name(box, e.viewTransition); store(to || here); }
   });
   addEventListener('pagereveal', function(e){
-    var s = stored(); store('');
+    var s = stored(); store(''); quiet(e);
     if (!e.viewTransition || !s) return;
     if (slug(location.href) === s){
       var p = document.querySelector('.ptile'); if (!p) return;

@@ -491,21 +491,24 @@
     var o = document.createElement('a'); o.className = 'tilelink'; o.href = href; o.tabIndex = -1; o.setAttribute('aria-hidden', 'true');
     tile.insertBefore(o, tile.firstChild);
   });
-  /* The Firm team list ([data-layout="list"]): add an email button from data-email, then split people into attorneys and staff
+  /* Email button on every attorney card, from the Email field bound to data-email; sits between profile and LinkedIn */
+  var mail = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>';
+  document.querySelectorAll('.tile[data-email]').forEach(function(tile){
+    var pills = tile.querySelector('.pills'), prof = tile.querySelector('.pill[aria-label="Open profile"]'); if (!tile.dataset.email || !pills) return;
+    var m = document.createElement('a'); m.className = 'pill'; m.href = 'mailto:' + tile.dataset.email; m.title = 'Email';
+    m.setAttribute('aria-label', 'Email ' + (tile.querySelector('h3 .tx') || tile.querySelector('h3')).textContent.trim()); m.innerHTML = mail;
+    pills.insertBefore(m, prof ? prof.nextSibling : pills.firstChild);
+  });
+  /* The Firm team list ([data-layout="list"]): split people into attorneys and staff
      by the Role field. Roles naming a paralegal, assistant, clerk etc. are staff; everyone else is an attorney. */
   document.querySelectorAll('.tgrid[data-layout="list"]').forEach(function(grid){
-    var mail = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>';
     var list = grid.querySelector('.w-dyn-items'); if (!list) return;
     var staff = [];
     [].slice.call(list.children).forEach(function(item){
       var tile = item.querySelector('.tile'); if (!tile) return;
       var name = tile.querySelector('h3'), who = (tile.querySelector('h3 .tx') || name).textContent.trim();
       if (name) name.setAttribute('aria-level', '4');
-      var pills = tile.querySelector('.pills'), prof = tile.querySelector('.pill[aria-label="Open profile"]');
-      if (tile.dataset.email && pills){
-        var m = document.createElement('a'); m.className = 'pill'; m.href = 'mailto:' + tile.dataset.email; m.title = 'Email'; m.setAttribute('aria-label', 'Email ' + who); m.innerHTML = mail;
-        pills.insertBefore(m, prof ? prof.nextSibling : pills.firstChild);
-      }
+      var prof = tile.querySelector('.pill[aria-label="Open profile"]');
       var li = tile.querySelector('.pill[title="LinkedIn"]'); if (li) li.setAttribute('aria-label', who + ' on LinkedIn');
       if (prof) prof.setAttribute('aria-label', 'Open profile: ' + who);
       if (/paralegal|assistant|clerk|secretary|receptionist|administrat|coordinator|manager|support|staff/i.test((tile.querySelector('.role') || tile).textContent)) staff.push(item);
