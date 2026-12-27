@@ -1139,3 +1139,16 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
 @media(max-width:760px){.pinbar>div{padding:9px 16px}}
 @media(prefers-reduced-motion:reduce){.pinbar{transition:none}}
 @media print{.pinbar{display:none}}
+
+/* ===== The Firm team list: rows stack under a pinned heading ===== */
+.tgrid[data-layout="list"] .stack{--stop:var(--pinh);--headh:0px;--lasth:0px}
+.nav-on .tgrid[data-layout="list"] .stack{--stop:calc(var(--navh) + var(--pinh))}
+.stack+.stack{margin-top:44px}
+.stack>.tgroup{position:sticky;top:var(--stop);z-index:2;background:var(--cream);padding:20px 0 22px;margin:-20px 0 var(--lasth);transition:top .45s cubic-bezier(.2,.65,.3,1)}
+.tgrid[data-layout="list"] .stack>.w-dyn-items{border-top:0;margin-top:calc(var(--lasth)*-1)}
+.tgrid[data-layout="list"] .stack .w-dyn-item{position:sticky;top:calc(var(--stop) + var(--headh));background:var(--cream);border-top:1px solid var(--line);transition:top .45s cubic-bezier(.2,.65,.3,1)}
+.tgrid[data-layout="list"] .stack .w-dyn-item:last-child{border-bottom:1px solid var(--line)}
+.tgrid[data-layout="list"] .stack .w-dyn-item>.tile{border-bottom:0}
+@media(max-width:640px){.stack>.tgroup{padding:16px 0 18px;margin-top:-16px}}
+@media(max-height:560px){.stack>.tgroup,.tgrid[data-layout="list"] .stack .w-dyn-item{position:static}}
+@media print{.stack>.tgroup,.tgrid[data-layout="list"] .stack .w-dyn-item{position:static}}

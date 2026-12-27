@@ -708,3 +708,50 @@
   function ask(){ if (!tick) tick = requestAnimationFrame(update); }
   addEventListener('scroll', ask, {passive:true}); addEventListener('resize', ask); addEventListener('load', ask); update();
 })();
+
+/* The Firm team list: rows stack under their heading. The heading stays put and each row slides over the one before it. The row
+   design itself is unchanged. Attorneys and staff are separate groups. Off for reduced motion and very short screens (.stack in shared.css). */
+(function(){
+  var lists = [].slice.call(document.querySelectorAll('.tgrid[data-layout="list"] .w-dyn-items'));
+  if (!lists.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var groups = lists.map(function(l){
+    var h = l.previousElementSibling, g = document.createElement('div'); g.className = 'stack';
+    l.parentNode.insertBefore(g, l);
+    if (h && h.classList.contains('tgroup')) g.appendChild(h); else h = null;
+    g.appendChild(l);
+    return {g:g, h:h, k:[].slice.call(l.children)};
+  });
+  var tick = 0;
+  function size(){ // heading height sets where rows stop; last row's height lets heading and rows leave together
+    groups.forEach(function(s){
+      s.g.style.setProperty('--headh', (s.h ? s.h.offsetHeight : 0) + 'px');
+      s.g.style.setProperty('--lasth', s.k[s.k.length - 1].offsetHeight + 'px');
+    });
+    ask();
+  }
+  function paint(){ // a row eases back slightly while the next one covers it
+    tick = 0;
+    groups.forEach(function(s){
+      var stuck = getComputedStyle(s.k[0]).position === 'sticky', r = s.k.map(function(c){ return c.getBoundingClientRect(); });
+      s.k.forEach(function(c, i){
+        var t = c.firstElementChild, p = stuck && r[i + 1] ? Math.min(1, Math.max(0, (r[i].bottom - r[i + 1].top) / r[i].height)) : 0;
+        if (t) t.style.scale = p > .01 ? (1 - p * .05).toFixed(4) : '';
+      });
+    });
+  }
+  function ask(){ if (!tick) tick = requestAnimationFrame(paint); }
+  addEventListener('scroll', ask, {passive:true}); addEventListener('resize', size); addEventListener('load', size);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
+  size();
+  // keyboard: bring a covered row back into view when focus moves to it
+  document.addEventListener('focusin', function(e){
+    groups.forEach(function(s){
+      var i = s.k.findIndex(function(c){ return c.contains(e.target); }), nx = s.k[i + 1];
+      if (i < 0 || !nx || !e.target.matches(':focus-visible')) return;
+      if (nx.getBoundingClientRect().top >= s.k[i].getBoundingClientRect().bottom - 1) return;
+      var before = 0; for (var n = 0; n < i; n++) before += s.k[n].offsetHeight;
+      var menu = document.querySelector('.stickynav'), room = menu && !document.documentElement.classList.contains('nav-on') ? menu.offsetHeight : 0; // scrolling up brings the main menu in
+      scrollTo({top: s.k[0].parentNode.getBoundingClientRect().top + scrollY + before - parseFloat(getComputedStyle(s.k[i]).top) - room, behavior:'instant'});
+    });
+  });
+})();
