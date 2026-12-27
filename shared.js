@@ -678,8 +678,26 @@
 /* Pinned section links: pages with section links in the header (.jump) get a copy that stays at the top after the header scrolls
    away. The section on screen is highlighted. Links whose section is missing or empty are left out. */
 (function(){
-  var src = document.querySelector('.pagehead .jump:not(.static)'), head = document.querySelector('.pagehead');
-  if (!src || !head) return;
+  var head = document.querySelector('.pagehead'); if (!head) return;
+  /* Pages whose header has no section links in Webflow: [section, id it gets if it has none, label]. The links are added under the
+     header intro. Contact keeps its phone and email there, so its section links only appear in the pinned bar. */
+  var extra = {
+    '/practice-areas': [['.hub','practices','Our Practices'],['#index','index','What We Defend'],['#pteam','pteam','Attorneys'],['#presults','presults','Results'],['#pfaq','pfaq','FAQ']],
+    '/results': [['.rindex','all-results','All Results'],['.voices','reviews','Reviews'],['#contact','contact','Contact']],
+    '/contact': [['#contact','contact','Send Us a Case'],['.offices2','offices','Offices'],['#payment','payment','Make a Payment']]
+  }[location.pathname.replace(/\/$/, '')];
+  var src = [].slice.call(head.querySelectorAll('.jump:not(.static)')).filter(function(x){ return x.querySelector('a[href^="#"]'); })[0];
+  if (!src && extra){
+    src = document.createElement('div'); src.className = 'jump hi h4d';
+    extra.forEach(function(x){
+      var s = document.querySelector('main ' + x[0]) || document.querySelector(x[0]); if (!s) return;
+      if (!s.id) s.id = x[1];
+      var a = document.createElement('a'); a.href = '#' + s.id; a.textContent = x[2]; src.appendChild(a);
+    });
+    var intro = head.querySelector('p.lede');
+    if (intro && !head.querySelector('.jump')) intro.parentNode.insertBefore(src, intro.nextSibling);
+  }
+  if (!src) return;
   var root = document.documentElement, nav = document.createElement('nav'), row = document.createElement('div'), items = [];
   nav.className = 'pinbar'; nav.setAttribute('aria-label', 'On this page'); nav.inert = true;
   src.querySelectorAll('a[href^="#"]').forEach(function(a){
