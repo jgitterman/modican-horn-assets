@@ -744,7 +744,8 @@
       var r = d.k[i].getBoundingClientRect();
       if (nx.getBoundingClientRect().top >= r.bottom) return;
       var step = d.k[i].offsetHeight + parseFloat(getComputedStyle(d.k[i]).marginBottom);
-      scrollTo({top: d.l.getBoundingClientRect().top + scrollY + i * step - parseFloat(getComputedStyle(d.k[i]).top), behavior:'instant'});
+      var menu = document.querySelector('.stickynav'), room = menu && !document.documentElement.classList.contains('nav-on') ? menu.offsetHeight : 0; // scrolling up brings the main menu in
+      scrollTo({top: d.l.getBoundingClientRect().top + scrollY + i * step - parseFloat(getComputedStyle(d.k[i]).top) - room, behavior:'instant'});
     });
   });
 })();
