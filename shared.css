@@ -1092,3 +1092,5 @@ p.flow .dbr{display:none}
 
 /* Page header intros and other centered text: even line lengths, no short last line */
 .pagehead p.lede,.shead.center p{text-wrap:balance}
+/* Short left-aligned text (result cards, FAQ answers, credentials, matter lists): never end on a stray word */
+.results p,.rindex p,.rel p,.trial p,.faq details p,.profile li,.caps li,blockquote{text-wrap:balance}

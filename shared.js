@@ -327,7 +327,8 @@
     while (last && last.nodeType !== 3 && last.lastChild) last = last.lastChild;
     if (!last || last.nodeType !== 3) return;
     var t = last.nodeValue.replace(/\s+$/,''), i = t.lastIndexOf(' ');
-    if (i > 0 && t.length - i < 24) last.nodeValue = t.slice(0,i) + '\u00A0' + t.slice(i+1);
+    // only short pairs: gluing two long words leaves a gap on the line above, most visibly on phones
+    if (i > 0 && t.length - t.lastIndexOf(' ', i - 1) - 1 <= 20) last.nodeValue = t.slice(0,i) + '\u00A0' + t.slice(i+1);
   });
 
   // ===== Hero: reframed photo + water ripples (fountain stays static) =====
