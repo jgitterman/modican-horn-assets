@@ -1142,10 +1142,10 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
 
 /* ===== The Firm team list: stacking cards ===== */
 .tgrid[data-layout="list"] .deck{border-top:0}
-.tgrid[data-layout="list"] .deck>.w-dyn-item{position:sticky;top:calc(var(--pinh) + 18px + var(--i,0)*10px);min-height:var(--cardh,0);margin-bottom:14px;display:flex;align-items:center;background:var(--white);border:1px solid var(--line);border-radius:22px;box-shadow:0 -14px 26px -22px rgba(33,30,24,.45);transform-origin:50% 0;transition:top .45s cubic-bezier(.2,.65,.3,1)}
+.tgrid[data-layout="list"] .deck>.w-dyn-item{position:sticky;top:calc(var(--pinh) + 18px + var(--i,0)*10px);margin-bottom:14px;background:var(--white);border:1px solid var(--line);border-radius:22px;box-shadow:0 -8px 20px -16px rgba(33,30,24,.3);transform-origin:50% 0;transition:top .45s cubic-bezier(.2,.65,.3,1)}
 .nav-on .tgrid[data-layout="list"] .deck>.w-dyn-item{top:calc(var(--navh) + var(--pinh) + 18px + var(--i,0)*10px)}
 .tgrid[data-layout="list"] .deck>.w-dyn-item:last-child{margin-bottom:0}
-.tgrid[data-layout="list"] .deck>.w-dyn-item>.tile{width:100%;border-bottom:0;padding:20px 26px}
+.tgrid[data-layout="list"] .deck>.w-dyn-item>.tile{box-sizing:border-box;min-height:var(--cardh,0);align-content:center;border-bottom:0;padding:20px 26px}
 .tgrid[data-layout="list"] .deck .tile .pills{background:var(--cream)}
 @media(max-width:640px){
   .tgrid[data-layout="list"] .deck>.w-dyn-item>.tile{padding:16px}

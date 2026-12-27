@@ -719,7 +719,7 @@
   function size(){ // same height for every card, so a taller one never shows below the card covering it
     decks.forEach(function(d){
       d.l.style.removeProperty('--cardh');
-      d.l.style.setProperty('--cardh', Math.ceil(Math.max.apply(null, d.k.map(function(c){ return c.offsetHeight; }))) + 'px');
+      d.l.style.setProperty('--cardh', Math.ceil(Math.max.apply(null, d.k.map(function(c){ return (c.querySelector('.tile') || c).offsetHeight; }))) + 'px');
     });
     ask();
   }
