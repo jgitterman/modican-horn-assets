@@ -60,16 +60,16 @@
     clone.querySelectorAll('[id]').forEach(function(el){ el.id = el.id + '-s'; });
     clone.querySelectorAll('[aria-controls]').forEach(function(el){ el.setAttribute('aria-controls', el.getAttribute('aria-controls') + '-s'); });
     bar.appendChild(clone); document.body.appendChild(bar);
-    var lastY = scrollY, heroEnd = (document.querySelector('.hero, .pagehead') || srcNav).getBoundingClientRect().bottom + scrollY;
+    var root = document.documentElement, lastY = scrollY, heroEnd = (document.querySelector('.hero, .pagehead') || srcNav).getBoundingClientRect().bottom + scrollY;
     addEventListener('resize', function(){ heroEnd = (document.querySelector('.hero, .pagehead') || srcNav).getBoundingClientRect().bottom + scrollY; });
     addEventListener('scroll', function(){
       var y = scrollY, up = y < lastY - 4, down = y > lastY + 4;
-      if (y < heroEnd - 40){ show(false); }
+      if (y < heroEnd - 40 || root.classList.contains('jumping')){ show(false); }
       else if (up) show(true);
       else if (down && !bar.querySelector('.menupanel.open')) show(false);
       if (up || down) lastY = y;
     }, {passive:true});
-    function show(o){ bar.classList.toggle('show', o); bar.inert = !o; if (!o) closeMenus(bar); }
+    function show(o){ if (o) root.style.setProperty('--navh', bar.offsetHeight + 'px'); root.classList.toggle('nav-on', o); bar.classList.toggle('show', o); bar.inert = !o; if (!o) closeMenus(bar); }
   }
 
   // menus (header and sticky copy)
@@ -461,23 +461,24 @@
 // anchor scrolling: one eased animation (native smooth-scroll stalls then jumps on long pages with reveals)
 (function(){
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var raf = 0;
+  var raf = 0, pin = document.documentElement.classList; // .jumping keeps the main menu tucked away on pages with pinned links
   function targetTop(el){ var m = parseFloat(getComputedStyle(el).scrollMarginTop) || 0; return Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - m); }
   function go(el, push){
     var from = window.pageYOffset, to = targetTop(el), d = to - from;
     if (Math.abs(d) < 2) return;
     var dur = Math.min(900, Math.max(450, Math.abs(d) * 0.45)), t0 = null;
     cancelAnimationFrame(raf);
+    if (pin.contains('has-pin')) pin.add('jumping');
     function step(t){
       if (t0 === null) t0 = t;
       var p = Math.min(1, (t - t0) / dur), e = p < .5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3) / 2;
       window.scrollTo({top: from + d * e, behavior: 'instant'});
-      if (p < 1) raf = requestAnimationFrame(step);
+      if (p < 1) raf = requestAnimationFrame(step); else setTimeout(function(){ pin.remove('jumping'); }, 120);
     }
     raf = requestAnimationFrame(step);
     if (push) history.pushState(null, '', '#' + el.id);
   }
-  ['wheel','touchstart','keydown'].forEach(function(ev){ addEventListener(ev, function(){ cancelAnimationFrame(raf); }, {passive:true}); });
+  ['wheel','touchstart','keydown'].forEach(function(ev){ addEventListener(ev, function(){ cancelAnimationFrame(raf); pin.remove('jumping'); }, {passive:true}); });
   document.addEventListener('click', function(e){
     var a = e.target.closest && e.target.closest('a[href*="#"]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
@@ -672,4 +673,78 @@
   document.addEventListener('toggle',function(e){if(e.target.open)pick(e.target).forEach(fill);},true);
   var W=innerWidth,tm;
   addEventListener('resize',function(){if(innerWidth===W)return;W=innerWidth;clearTimeout(tm);tm=setTimeout(all,200);});
+})();
+
+/* Pinned section links: pages with section links in the header (.jump) get a copy that stays at the top after the header scrolls
+   away. The section on screen is highlighted. Links whose section is missing or empty are left out. */
+(function(){
+  var src = document.querySelector('.pagehead .jump:not(.static)'), head = document.querySelector('.pagehead');
+  if (!src || !head) return;
+  var root = document.documentElement, nav = document.createElement('nav'), row = document.createElement('div'), items = [];
+  nav.className = 'pinbar'; nav.setAttribute('aria-label', 'On this page'); nav.inert = true;
+  src.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    var c = document.createElement('a'); c.href = a.getAttribute('href'); c.textContent = a.textContent.trim();
+    row.appendChild(c); items.push({a:c, t:t});
+  });
+  if (items.length < 2) return;
+  nav.appendChild(row); document.body.appendChild(nav); root.classList.add('has-pin');
+  var on = false, cur = null, tick = 0;
+  function update(){
+    tick = 0;
+    var o = head.getBoundingClientRect().bottom < 40, line = innerHeight * .35, now = null, last = null;
+    if (o !== on){ on = o; nav.classList.toggle('show', o); nav.inert = !o; }
+    items.forEach(function(i){
+      var r = i.t.getBoundingClientRect(); i.a.hidden = !r.height; if (!r.height) return;
+      last = i; if (r.top <= line) now = i;
+    });
+    if (now && now === last && now.t.getBoundingClientRect().bottom < line) now = null;
+    if (now === cur) return;
+    if (cur) cur.a.removeAttribute('aria-current');
+    cur = now; if (!cur) return;
+    cur.a.setAttribute('aria-current', 'true');
+    row.scrollTo({left: cur.a.offsetLeft - (row.clientWidth - cur.a.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  }
+  function ask(){ if (!tick) tick = requestAnimationFrame(update); }
+  addEventListener('scroll', ask, {passive:true}); addEventListener('resize', ask); addEventListener('load', ask); update();
+})();
+
+/* The Firm team list: each person's card sticks and the next one slides over it. Attorneys and staff are separate decks.
+   Off for reduced motion and very short screens (see .deck in shared.css). */
+(function(){
+  var lists = [].slice.call(document.querySelectorAll('.tgrid[data-layout="list"] .w-dyn-items'));
+  if (!lists.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var decks = lists.map(function(l){ l.classList.add('deck'); var k = [].slice.call(l.children); k.forEach(function(c, i){ c.style.setProperty('--i', i); }); return {l:l, k:k}; });
+  var tick = 0;
+  function size(){ // same height for every card, so a taller one never shows below the card covering it
+    decks.forEach(function(d){
+      d.l.style.removeProperty('--cardh');
+      d.l.style.setProperty('--cardh', Math.ceil(Math.max.apply(null, d.k.map(function(c){ return c.offsetHeight; }))) + 'px');
+    });
+    ask();
+  }
+  function paint(){
+    tick = 0;
+    decks.forEach(function(d){
+      var stuck = getComputedStyle(d.k[0]).position === 'sticky', h = d.k[0].offsetHeight, sum = 0, out = [];
+      var p = d.k.map(function(c){ return stuck ? Math.min(1, Math.max(0, 1 - (c.getBoundingClientRect().top - parseFloat(getComputedStyle(c).top)) / h)) : 0; });
+      for (var i = d.k.length - 1; i >= 0; i--){ out[i] = sum; sum += p[i]; }
+      d.k.forEach(function(c, i){ c.style.scale = out[i] ? (1 - out[i] * .012).toFixed(4) : ''; });
+    });
+  }
+  function ask(){ if (!tick) tick = requestAnimationFrame(paint); }
+  addEventListener('scroll', ask, {passive:true}); addEventListener('resize', size); addEventListener('load', size);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
+  size();
+  // keyboard: bring a covered card back into view when focus moves to it
+  document.addEventListener('focusin', function(e){
+    decks.forEach(function(d){
+      var i = d.k.findIndex(function(c){ return c.contains(e.target); }), nx = d.k[i + 1];
+      if (i < 0 || !nx || !e.target.matches(':focus-visible')) return;
+      var r = d.k[i].getBoundingClientRect();
+      if (nx.getBoundingClientRect().top >= r.bottom) return;
+      var step = d.k[i].offsetHeight + parseFloat(getComputedStyle(d.k[i]).marginBottom);
+      scrollTo({top: d.l.getBoundingClientRect().top + scrollY + i * step - parseFloat(getComputedStyle(d.k[i]).top), behavior:'instant'});
+    });
+  });
 })();
