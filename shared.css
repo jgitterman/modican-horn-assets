@@ -1114,3 +1114,7 @@ footer a[href^="tel:"],.askcard a[href^="tel:"]{white-space:normal} /* longer li
   .contact .meta a+.sep{display:none}
 }
 @media(max-width:380px){.rcard h3{font-size:20px}}
+/* Attorney pages: the role line is a div, so it needs the same look and spacing as other page header intros */
+.pagehead .ledeline{color:rgba(247,244,236,.72);font-size:16px;max-width:60ch;margin:0 auto 26px}
+.pagehead .ledeline>span{margin:0 .5em}
+.pagehead .crumbs .tx{margin-left:.3em}
