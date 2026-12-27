@@ -335,11 +335,16 @@
   var hero = document.getElementById('hero'), cv = document.getElementById('heroCanvas'), img = document.getElementById('heroImg');
   if (!cv || !cv.getContext){ if (cv) cv.style.display='none'; return; }
   var ctx = cv.getContext('2d');
+  /* Webflow gives the photo a srcset, so img.naturalWidth is a scaled size while drawImage cuts from the real pixels, which put the
+     wrong part of the photo in the lake. Draw from a plain copy of the same file, where both sizes agree. */
+  var pic = new Image();
+  // foreground bank and stump, as fractions of the photo: never rippled
+  var LAND = [[[0,.846],[.09,.862],[.18,.893],[.27,.915],[.38,.955],[.47,.968],[.56,1],[0,1]], [[.683,1],[.69,.952],[.725,.945],[.745,.914],[.79,.914],[.8,.94],[.783,1]]];
   var IW, IH, WL = 0.557, FX = 0.4395, FB = 0.515;
   var TX = 0.52, TY = 0.64;               // where the fountain sits in the hero
   var W, H, dpr, s, ox, oy, running = false, visible = true, last = 0, t = 0, STEP = 2;
   function size(){
-    IW = img.naturalWidth; IH = img.naturalHeight;
+    IW = pic.naturalWidth; IH = pic.naturalHeight;
     var lite = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.connection && navigator.connection.saveData);
     dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2); STEP = lite ? 3 : 2;
     W = hero.clientWidth; H = hero.clientHeight;
@@ -350,17 +355,22 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function draw(){
-    ctx.drawImage(img, ox, oy, IW * s, IH * s);
+    ctx.drawImage(pic, ox, oy, IW * s, IH * s);
     var wl = oy + WL * IH * s, span = Math.max(H - wl, 1), step = STEP;
     for (var y = Math.floor(wl); y < H; y += step){
       var d = (y - wl) / span;
       var ph = 58 * Math.sqrt(d);                        // ripples widen toward the viewer
       var offx = Math.sin(ph * 0.7 + t * 0.9 + Math.sin(y * 0.021 + t * 0.4)) * (0.8 + d * 7.5);
       var dy = Math.sin(ph - t * 1.7) * (1.2 + d * 9) + Math.sin(ph * 2.3 + t * 1.1) * (0.4 + d * 3);
-      var sy = Math.max(0, (y - oy) / s + dy);
-      ctx.drawImage(img, 0, sy, IW, step / s, ox + offx - 10, y, IW * s + 20, step + 0.6);
+      var sy = Math.min(IH - step / s, Math.max(WL * IH, (y - oy) / s + dy)); // stay inside the water
+      ctx.drawImage(pic, 0, sy, IW, step / s, ox + offx - 10, y, IW * s + 20, step + 0.6);
       var band = Math.pow(Math.max(0, Math.sin(ph * 1.25 - t * 2.1)), 10) * (0.035 + d * 0.05);
       if (band > 0.004){ ctx.fillStyle = 'rgba(255,214,176,' + band.toFixed(3) + ')'; ctx.fillRect(0, y, W, step); }
+    }
+    if (oy + LAND[0][0][1] * IH * s < H){
+      ctx.save(); ctx.beginPath();
+      LAND.forEach(function(p){ p.forEach(function(c, i){ ctx[i ? 'lineTo' : 'moveTo'](ox + c[0] * IW * s, oy + c[1] * IH * s); }); ctx.closePath(); });
+      ctx.clip(); ctx.drawImage(pic, ox, oy, IW * s, IH * s); ctx.restore();
     }
   }
   function frame(now){
@@ -368,12 +378,12 @@
     var dt = Math.min((now - (last || now)) / 1000, 0.05); last = now; t += dt;
     draw(); requestAnimationFrame(frame);
   }
-  function start(){ if (reduced || running || !visible || document.hidden) return; running = true; last = 0; requestAnimationFrame(frame); }
+  function start(){ if (!IW || reduced || running || !visible || document.hidden) return; running = true; last = 0; requestAnimationFrame(frame); }
   function stop(){ running = false; }
-  function go(){ size(); draw(); start(); }
+  function go(){ pic.onload = function(){ size(); draw(); start(); }; pic.src = img.currentSrc || img.src; }
   function later(){ (window.requestIdleCallback || function(f){ setTimeout(f, 200); })(go, {timeout: 1500}); }
   if (document.readyState === 'complete' && img.naturalWidth) later(); else addEventListener('load', later);
-  addEventListener('resize', function(){ size(); draw(); });
+  addEventListener('resize', function(){ if (!IW) return; size(); draw(); });
   new IntersectionObserver(function(es){ visible = es[0].isIntersecting; visible ? start() : stop(); }).observe(hero);
   document.addEventListener('visibilitychange', function(){ document.hidden ? stop() : start(); });
 })();
