@@ -984,3 +984,15 @@
   document.addEventListener('visibilitychange', sync); if (still.addEventListener) still.addEventListener('change', function(){ if (!lost) draw(); sync(); });
   sync();
 })();
+
+/* profile: the fixed name lets go at the same moment as the photo and contact card (.biowrap in shared.css) */
+(function(){
+  var p = document.querySelector('.profile'), who = p && p.querySelector('.biowrap .who'), side = p && p.querySelector('.aside'), creds = p && p.querySelector('.creds');
+  if (!who || !side || !window.ResizeObserver) return;
+  function fit(){
+    var a = side.offsetHeight, h = who.offsetHeight, c = creds ? creds.offsetHeight : 0;
+    p.style.setProperty('--hold', Math.max(0, a + 32 - h) + 'px');                                       // the name starts 32px above the photo
+    p.style.setProperty('--credtop', (a - c < h - 16 ? 54 + h + 30 : 86) + 'px');                      // long credentials: land below the name, not under it
+  }
+  var ro = new ResizeObserver(fit); [side, who, creds].forEach(function(e){ if (e) ro.observe(e); }); fit();
+})();
