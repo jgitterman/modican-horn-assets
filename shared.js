@@ -31,6 +31,27 @@
     document.querySelectorAll('.count').forEach(function(el){ cio.observe(el); });
   }
 
+  /* Main phone number: in the header beside Pay Now (added before the sticky copy is made, so it is in both), and a call bar
+     at the bottom of phone screens. The number is read from the Contact menu, so change it there. */
+  (function(){
+    var tel = document.querySelector('.hnav .dd-contact a[href^="tel:"], .hnav .menupanel a[href^="tel:"]');
+    if (!tel) return;
+    var href = tel.getAttribute('href'), num = tel.textContent.trim();
+    var icon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+    function link(cls){ var a = document.createElement('a'); a.className = cls; a.href = href; a.innerHTML = icon; var s = document.createElement('span'); s.textContent = num; a.appendChild(s); a.setAttribute('aria-label', 'Call ' + num); return a; }
+    var btn = document.querySelector('.hnav .navpill .menubtn');
+    if (btn) btn.parentNode.insertBefore(link('navcall'), btn);
+    var bar = document.createElement('div'); bar.className = 'callbar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Contact shortcuts');
+    var form = document.getElementById('contact');
+    var cta = document.createElement('a'); cta.className = 'callcta'; cta.href = form ? '#contact' : '/contact'; cta.textContent = 'Send Us a Case';
+    bar.appendChild(link('callnum')); bar.appendChild(cta); document.body.appendChild(bar);
+    // out of the way while the contact form is on screen or a menu is open
+    var atForm = false, menu = false;
+    function sync(){ var off = atForm || menu; bar.classList.toggle('off', off); bar.inert = off; }
+    if (form) new IntersectionObserver(function(es){ atForm = es[es.length - 1].isIntersecting; sync(); }, {rootMargin:'0px 0px -25% 0px'}).observe(form);
+    new MutationObserver(function(){ var m = !!document.querySelector('.menupanel.open'); if (m !== menu){ menu = m; sync(); } }).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
+  })();
+
   // sticky nav: a copy of the header nav slides in when scrolling up
   var srcNav = document.querySelector('.hnav');
   if (srcNav){
@@ -407,6 +428,32 @@
     var href = a.getAttribute('href'); if (!href || href === '#' || href === '/firm') return;
     var o = document.createElement('a'); o.className = 'tilelink'; o.href = href; o.tabIndex = -1; o.setAttribute('aria-hidden', 'true');
     tile.insertBefore(o, tile.firstChild);
+  });
+  /* The Firm team list ([data-layout="list"]): add an email button from data-email, then split people into attorneys and staff
+     by the Role field. Roles naming a paralegal, assistant, clerk etc. are staff; everyone else is an attorney. */
+  document.querySelectorAll('.tgrid[data-layout="list"]').forEach(function(grid){
+    var mail = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>';
+    var list = grid.querySelector('.w-dyn-items'); if (!list) return;
+    var staff = [];
+    [].slice.call(list.children).forEach(function(item){
+      var tile = item.querySelector('.tile'); if (!tile) return;
+      var name = tile.querySelector('h3'), who = (tile.querySelector('h3 .tx') || name).textContent.trim();
+      if (name) name.setAttribute('aria-level', '4');
+      var pills = tile.querySelector('.pills'), prof = tile.querySelector('.pill[aria-label="Open profile"]');
+      if (tile.dataset.email && pills){
+        var m = document.createElement('a'); m.className = 'pill'; m.href = 'mailto:' + tile.dataset.email; m.title = 'Email'; m.setAttribute('aria-label', 'Email ' + who); m.innerHTML = mail;
+        pills.insertBefore(m, prof ? prof.nextSibling : pills.firstChild);
+      }
+      var li = tile.querySelector('.pill[title="LinkedIn"]'); if (li) li.setAttribute('aria-label', who + ' on LinkedIn');
+      if (prof) prof.setAttribute('aria-label', 'Open profile: ' + who);
+      if (/paralegal|assistant|clerk|secretary|receptionist|administrat|coordinator|manager|support|staff/i.test((tile.querySelector('.role') || tile).textContent)) staff.push(item);
+    });
+    function head(text, before){ var h = document.createElement('h3'); h.className = 'tgroup'; h.textContent = text; before.parentNode.insertBefore(h, before); }
+    if (staff.length && staff.length < list.children.length){
+      var l2 = list.cloneNode(false); staff.forEach(function(i){ l2.appendChild(i); });
+      list.parentNode.insertBefore(l2, list.nextSibling);
+      head('Attorneys', list); head('Paralegals and support staff', l2);
+    }
   });
 })();
 
