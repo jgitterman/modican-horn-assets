@@ -87,11 +87,34 @@
     tg.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var o = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', o); document.getElementById(tg.getAttribute('aria-controls')).classList.toggle('open', o); });
   });
 
-  // timeline: wait until the section is well into view, then draw slowly
+  // timeline: the line follows the scroll and each step lights up when the line reaches it
   var tl = document.querySelector('.timeline');
   if (tl){
     if (reduced) tl.classList.add('in');
-    else new IntersectionObserver(function(es, o){ es.forEach(function(e){ if (e.isIntersecting){ tl.classList.add('in'); o.disconnect(); } }); }, {threshold:.6, rootMargin:'0px 0px -6% 0px'}).observe(tl);
+    else (function(){
+      var st = [].slice.call(tl.querySelectorAll('.step')), tick = 0; tl.classList.add('scrub');
+      function upd(){
+        tick = 0;
+        var r = tl.getBoundingClientRect(), h = innerHeight, down = innerWidth <= 820;
+        var p = Math.max(0, Math.min(1, down ? (h * .62 - r.top) / r.height : (h * .82 - r.top) / (h * .5)));
+        tl.style.setProperty('--p', p.toFixed(4));
+        st.forEach(function(s){ var at = down ? (s.offsetTop + 24) / tl.offsetHeight : (s.offsetLeft + 5) / tl.offsetWidth; s.classList.toggle('on', p > 0 && p >= at - .004); });
+      }
+      function ask(){ if (!tick) tick = requestAnimationFrame(upd); }
+      addEventListener('scroll', ask, {passive:true}); addEventListener('resize', ask); addEventListener('load', ask); upd();
+    })();
+  }
+
+  // photos: office photos open from a tighter crop, practice photos settle from a slight zoom
+  if (!reduced){
+    var pio = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('go'); pio.unobserve(e.target); } }); }, {threshold:.35});
+    document.querySelectorAll('.opic,.panel .bgi').forEach(function(o){ if (o.querySelector('img')){ o.classList.add('reveal'); pio.observe(o); } });
+  }
+
+  // attorney cards on touch screens: no hover there, so the zoom and gold line play as a card comes into view
+  if (matchMedia('(hover:none)').matches){
+    var tio = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('seen', e.isIntersecting); }); }, {threshold:.7});
+    document.querySelectorAll('.tgrid:not([data-layout="list"]) .tile').forEach(function(x){ tio.observe(x); });
   }
 
   // FAQ: animate height on open/close
@@ -690,7 +713,8 @@
 (function(){
   var head = document.querySelector('.pagehead'); if (!head) return;
   /* Pages whose header has no section links in Webflow: [section, id it gets if it has none, label]. The links are added under the
-     header intro. Contact keeps its phone and email there, so its section links only appear in the pinned bar. */
+     header intro, so the header and the pinned bar always show the same set. They take the place of Webflow's own buttons there:
+     Contact's phone and email become a line of text above them; Practice Areas' two links repeat the panels right below. */
   var extra = {
     '/practice-areas': [['.hub','practices','Our Practices'],['#index','index','What We Defend'],['#pteam','pteam','Attorneys'],['#presults','presults','Results'],['#pfaq','pfaq','FAQ']],
     '/results': [['.rindex','all-results','All Results'],['.voices','reviews','Reviews'],['#contact','contact','Contact']],
@@ -704,8 +728,9 @@
       if (!s.id) s.id = x[1];
       var a = document.createElement('a'); a.href = '#' + s.id; a.textContent = x[2]; src.appendChild(a);
     });
-    var intro = head.querySelector('p.lede');
-    if (intro && !head.querySelector('.jump')) intro.parentNode.insertBefore(src, intro.nextSibling);
+    var old = head.querySelector('.jump'), intro = old || head.querySelector('p.lede');
+    if (intro) intro.parentNode.insertBefore(src, intro.nextSibling);
+    if (old && old.querySelector('a[href^="tel:"]')) old.className = 'hline hi h4d'; else if (old) old.remove();
   }
   if (!src) return;
   var root = document.documentElement, nav = document.createElement('nav'), row = document.createElement('div'), items = [];
@@ -713,7 +738,7 @@
   src.querySelectorAll('a[href^="#"]').forEach(function(a){
     var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
     var c = document.createElement('a'); c.href = a.getAttribute('href'); c.textContent = a.textContent.trim();
-    row.appendChild(c); items.push({a:c, t:t});
+    row.appendChild(c); items.push({a:c, t:t, h:a});
   });
   if (items.length < 2) return;
   nav.appendChild(row); document.body.appendChild(nav); root.classList.add('has-pin');
@@ -723,7 +748,7 @@
     var o = head.getBoundingClientRect().bottom < 40, line = innerHeight * .35, now = null, last = null;
     if (o !== on){ on = o; nav.classList.toggle('show', o); nav.inert = !o; }
     items.forEach(function(i){
-      var r = i.t.getBoundingClientRect(); i.a.hidden = !r.height; if (!r.height) return;
+      var r = i.t.getBoundingClientRect(); i.a.hidden = i.h.hidden = !r.height; if (!r.height) return;
       last = i; if (r.top <= line) now = i;
     });
     if (now && now === last && now.t.getBoundingClientRect().bottom < line) now = null;
