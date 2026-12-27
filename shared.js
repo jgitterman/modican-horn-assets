@@ -992,7 +992,7 @@
   function fit(){
     var a = side.offsetHeight, h = who.offsetHeight, c = creds ? creds.offsetHeight : 0;
     p.style.setProperty('--hold', Math.max(0, a + 32 - h) + 'px');                                       // the name starts 32px above the photo
-    p.style.setProperty('--credtop', (a - c < h - 16 ? 54 + h + 30 : 86) + 'px');                      // long credentials: land below the name, not under it
+    p.style.setProperty('--credtop', (a - c < h - 16 ? 54 + h + 18 : 86) + 'px');                      // long credentials: land below the name, not under it
   }
   var ro = new ResizeObserver(fit); [side, who, creds].forEach(function(e){ if (e) ro.observe(e); }); fit();
 })();
