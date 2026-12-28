@@ -124,7 +124,15 @@
   }
   function finish(){
     // section names for the header links; a link whose section is missing or empty goes away
-    var c = $('.creds'); if (c && kind === 'attorneys' && text(c)) c.id = 'credentials';
+    var c = $('.creds'), full = 0;
+    if (c && kind === 'attorneys'){   // Education or Bar Admissions with nothing listed is hidden; with both empty the Credentials link goes too
+      [].forEach.call(c.querySelectorAll('.cred'), function(d){
+        var any = [].some.call(d.children, function(e){ return e.tagName !== 'H3' && text(e).replace(/[\u200b-\u200d]/g, ''); });
+        d.hidden = !any; if (any) full++;
+      });
+      if (full) c.id = 'credentials'; else c.hidden = true;
+      if (full === 1) c.classList.add('one');
+    }
     if (kind === 'results'){
       [].forEach.call(document.querySelectorAll('.detail .step2'), function(s, i){ s.id = ['challenge', 'approach', 'outcome'][i] || ''; });
       [].forEach.call(document.querySelectorAll('main section, body section'), function(s){ if (/^More outcomes/.test(text($('h2', s)))) s.id = 'more-outcomes'; });

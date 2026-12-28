@@ -1263,6 +1263,10 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
 .pagehead .deco .silk{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
 .pagehead .deco .silk.on{opacity:1}
 
+/* profile: Education / Bar Admissions only show when something is listed (early.js does the same check; this one works before it runs) */
+.creds[hidden],.cred[hidden],.cred:has(>.w-dyn-bind-empty),.creds:not(:has(>.cred>:not(h3,.w-dyn-bind-empty))){display:none}
+.creds.one{grid-template-columns:1fr}
+
 /* profile: the name and title stay under the pinned bar and the biography slides away beneath their line, until the photo
    scrolls away; both let go together (--hold is measured in shared.js) */
 .biomark{height:1px;margin-bottom:-1px}
@@ -1272,7 +1276,7 @@ a.t-linkedin:is([href="#"],[href=""],:not([href])),.pill[title="LinkedIn"]:is([h
   .profile .main{align-self:stretch}
   .biowrap .who{position:sticky;top:var(--stop);z-index:2;margin:-32px 0 var(--hold,0px);padding-top:32px;background:var(--cream);border-bottom-color:transparent}
   .biowrap .who::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 3px);height:57px;background:inherit}   /* nothing shows through or beside the pinned bar */
-  .biowrap .who::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;border-top:1px solid var(--line);background:linear-gradient(var(--cream) 60%,rgba(247,244,236,0)) border-box,linear-gradient(var(--cream),var(--cream)) 0 0/100% 4px no-repeat border-box}   /* draws the line, plus clear space under the line while text slides beneath it */
+  .biowrap .who::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;border-top:1px solid var(--line);background:var(--cream);-webkit-mask:linear-gradient(#000 60%,transparent) border-box;mask:linear-gradient(#000 60%,transparent) border-box}   /* draws the line, plus clear space under the line while text slides beneath it */
   .biowrap .bio{margin-top:calc(var(--hold,0px)*-1);padding-top:18px}
   .biowrap .bio>:last-child>:last-child,.biowrap .bio>:last-child{margin-bottom:0}
   .profile #credentials{scroll-margin-top:var(--credtop,86px)}
